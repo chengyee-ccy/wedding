@@ -349,6 +349,30 @@
       pointer-events: none;
     }
 
+    .floor-plan-table-highlight {
+      position: absolute;
+      border: 3px solid #d95823;
+      border-radius: 50%;
+      background: rgba(249, 197, 66, 0.18);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 0 10px rgba(217, 88, 35, 0.17);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .seat-result-button:focus-visible {
+      outline: 3px solid #80664f;
+      outline-offset: 2px;
+    }
+
+    #admin-display-area tr[data-floor-table] {
+      cursor: pointer;
+    }
+
+    #admin-display-area tr[data-floor-table]:focus-visible {
+      outline: 3px solid #80664f;
+      outline-offset: -3px;
+    }
+
     /* Slow ambient animations for golden sparkles */
     @keyframes pulse-slow {
 
@@ -927,7 +951,7 @@
             <p class="text-[11px] text-themeBrownMuted -mt-0.5">查询您的宴席座位</p>
           </div>
         </div>
-        <button id="btn-seat-floor-plan" type="button" onclick="window.app.ui.openModal('floor-modal')"
+        <button id="btn-seat-floor-plan" type="button" onclick="window.app.ui.openFloorPlan()"
           class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap px-4 py-2.5 rounded-full bg-[#80664f] border border-[#6c543f] text-white text-sm font-bold shadow-md hover:bg-[#6c543f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition"
           aria-haspopup="dialog" aria-controls="floor-modal">
           <i class="fa-solid fa-map text-base" aria-hidden="true"></i> Floor Plan
@@ -984,7 +1008,7 @@
 
   <!-- 2. FLOOR PLAN MODAL -->
   <div id="floor-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden"
-    style="z-index:99999">
+    style="z-index:99999" role="dialog" aria-modal="true" aria-labelledby="floor-plan-title">
     <div
       class="bg-[#fbf6e9] border border-themeGold/80 rounded-[32px] w-full max-w-[440px] max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden">
 
@@ -1000,8 +1024,8 @@
             <i class="fa-solid fa-map-location-dot text-xs"></i>
           </div>
           <div>
-            <h3 class="font-bold text-lg text-themeBrownDark">Floor Plan Layout</h3>
-            <p class="text-[11px] text-themeBrownMuted -mt-0.5">婚宴桌子分布位置</p>
+            <h3 id="floor-plan-title" class="font-bold text-lg text-themeBrownDark">Floor Plan Layout</h3>
+            <p id="floor-plan-caption" class="text-[11px] text-themeBrownMuted -mt-0.5" role="status">婚宴桌子分布位置</p>
           </div>
         </div>
       </div>
@@ -1011,6 +1035,7 @@
         <div id="floor-plan-viewport" class="floor-plan-viewport" tabindex="0" role="region"
           aria-label="Zoomable floor plan" aria-describedby="floor-plan-help">
           <img src="floor1.png" id="zoom-map" alt="Wedding Floor Plan Layout" width="748" height="698" draggable="false">
+          <div id="floor-plan-table-highlight" class="floor-plan-table-highlight" hidden aria-hidden="true"></div>
         </div>
 
         <div class="shrink-0 flex items-center justify-center gap-3" role="group" aria-label="Floor plan zoom controls">
@@ -1320,16 +1345,16 @@
 
           <!-- Live Table View / Capacity Report -->
           <div class="bg-white/70 p-4 rounded-2xl space-y-3 border border-themeBrown/10 shadow-sm mb-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <h4 class="text-xs font-bold uppercase tracking-wider text-themeBrown">Table Guide & Details / 桌位指南与详情:
               </h4>
               <div class="flex items-center gap-2">
-                <button onclick="window.app.ui.openModal('floor-modal')"
-                  class="px-3 py-1 rounded-full bg-themeGoldLight border border-themeGold text-themeBrownDark text-xs font-semibold hover:bg-themeGold">
+                <button id="btn-management-floor-plan" type="button" onclick="window.app.ui.openFloorPlan()"
+                  class="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full bg-[#80664f] border border-[#6c543f] text-white text-xs font-semibold shadow-sm hover:bg-[#6c543f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition">
                   <i class="fa-solid fa-map text-[10px] mr-2"></i> Floor Plan
                 </button>
-                <button onclick="window.app.ui.openCheckinForFloor()"
-                  class="px-3 py-1 rounded-full bg-themeGoldLight border border-themeGold text-themeBrownDark text-xs font-semibold hover:bg-themeGold">
+                <button id="btn-management-scan-qr" type="button" onclick="window.app.ui.openCheckinForFloor()"
+                  class="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full bg-[#80664f] border border-[#6c543f] text-white text-xs font-semibold shadow-sm hover:bg-[#6c543f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition">
                   <i class="fa-solid fa-qrcode text-[10px] mr-2"></i> Scan QR
                 </button>
               </div>
@@ -2386,16 +2411,34 @@
 
 
       class FloorPlanViewer {
+        // Table centres as fractions of floor1.png, so the marker follows every zoom level.
+        static tablePositions = {
+          1: [0.457, 0.268], 2: [0.302, 0.265], 3: [0.174, 0.401],
+          4: [0.302, 0.373], 5: [0.302, 0.467], 6: [0.302, 0.567],
+          7: [0.302, 0.668], 8: [0.457, 0.381], 9: [0.457, 0.497],
+          10: [0.457, 0.610], 11: [0.457, 0.730], 12: [0.713, 0.293],
+          13: [0.837, 0.292], 14: [0.713, 0.403], 15: [0.837, 0.401],
+          16: [0.713, 0.518], 17: [0.837, 0.515], 18: [0.713, 0.618],
+          19: [0.837, 0.615], 20: [0.713, 0.725], 21: [0.837, 0.723]
+        };
+
+        static normalizeTable(table) {
+          const number = Number(String(table ?? '').trim());
+          return Object.hasOwn(FloorPlanViewer.tablePositions, number) ? number : null;
+        }
+
         constructor() {
           this.viewport = document.getElementById('floor-plan-viewport');
           this.image = document.getElementById('zoom-map');
+          this.highlight = document.getElementById('floor-plan-table-highlight');
+          this.selectedTable = null;
           this.pointers = new Map();
           this.scale = 1;
           this.x = this.y = 0;
 
           document.getElementById('btn-floor-zoom-in').addEventListener('click', () => this.zoomTo(this.scale * 1.4));
           document.getElementById('btn-floor-zoom-out').addEventListener('click', () => this.zoomTo(this.scale / 1.4));
-          document.getElementById('btn-floor-fit').addEventListener('click', () => this.reset());
+          document.getElementById('btn-floor-fit').addEventListener('click', () => this.reset(1));
           this.image.addEventListener('load', () => this.reset());
           this.resizeObserver = new ResizeObserver(() => this.reset());
           this.resizeObserver.observe(this.viewport);
@@ -2479,7 +2522,18 @@
           } : null;
         }
 
-        reset() {
+        setTable(table) {
+          this.selectedTable = FloorPlanViewer.normalizeTable(table);
+          this.highlight.hidden = this.selectedTable === null;
+          document.getElementById('floor-plan-caption').textContent = this.selectedTable === null
+            ? '婚宴桌子分布位置'
+            : `Table ${this.selectedTable} highlighted / 已圈出第 ${this.selectedTable} 桌`;
+          this.viewport.setAttribute('aria-label', this.selectedTable === null
+            ? 'Zoomable floor plan'
+            : `Zoomable floor plan, Table ${this.selectedTable} highlighted`);
+        }
+
+        reset(scale = this.selectedTable === null ? 1 : 1.25) {
           const width = this.viewport.clientWidth, height = this.viewport.clientHeight;
           if (!width || !height) return;
           const pointerIds = [...this.pointers.keys()];
@@ -2494,7 +2548,7 @@
           this.fitHeight = naturalHeight * fit;
           this.image.style.width = `${this.fitWidth}px`;
           this.image.style.height = `${this.fitHeight}px`;
-          this.scale = 1;
+          this.scale = scale;
           this.x = this.y = 0;
           this._startGesture();
           this._render();
@@ -2517,6 +2571,13 @@
           this.x = this._clamp(this.x, -maxX, maxX);
           this.y = this._clamp(this.y, -maxY, maxY);
           this.image.style.transform = `translate(-50%, -50%) translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
+          if (this.selectedTable !== null) {
+            const [x, y] = FloorPlanViewer.tablePositions[this.selectedTable];
+            const diameter = this.fitWidth * this.scale * 0.096;
+            this.highlight.style.width = this.highlight.style.height = `${diameter}px`;
+            this.highlight.style.left = `calc(50% + ${this.x + (x - 0.5) * this.fitWidth * this.scale}px)`;
+            this.highlight.style.top = `calc(50% + ${this.y + (y - 0.5) * this.fitHeight * this.scale}px)`;
+          }
           this.viewport.classList.toggle('is-dragging', this.pointers.size > 0);
           document.getElementById('floor-plan-zoom').textContent = `${Math.round(this.scale * 100)}%`;
           document.getElementById('btn-floor-zoom-out').disabled = this.scale <= 1;
@@ -2718,7 +2779,10 @@
               else this.showMgmtListView();
             }
             if (id === 'seat-modal' && wasHidden) this._syncModalViewports();
-            if (id === 'floor-modal' && wasHidden) this.floorPlanViewer.reset();
+            if (id === 'floor-modal' && wasHidden) {
+              this.floorPlanViewer.reset();
+              document.getElementById('btn-back-floor').focus({ preventScroll: true });
+            }
             if (id === 'share-modal' && wasHidden) window.shareUploader.open();
             if (['management-modal', 'tab-control-modal'].includes(id) &&
               (this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) {
@@ -2738,6 +2802,18 @@
               document.getElementById('btn-close-schedule').focus({ preventScroll: true });
             }
           }
+        }
+
+        openFloorPlan(table = null, trigger = document.activeElement) {
+          if (this.pendingNavigationDepth !== null && !this.isRestoringNavigation) return;
+          this.floorPlanReturnFocus = trigger;
+          this.floorPlanViewer.setTable(table);
+          this.openModal('floor-modal');
+        }
+
+        getFloorPlanRowAttributes(table) {
+          const number = FloorPlanViewer.normalizeTable(table);
+          return number === null ? '' : `data-floor-table="${number}" tabindex="0" aria-haspopup="dialog" aria-controls="floor-modal" aria-label="View Table ${number} on floor plan / 查看第 ${number} 桌位置"`;
         }
 
         openSettingsSection(id) {
@@ -2867,6 +2943,9 @@
               const trigger = document.getElementById('btn-open-schedule');
               trigger.setAttribute('aria-expanded', 'false');
               trigger.focus({ preventScroll: true });
+            }
+            if (id === 'floor-modal' && this.floorPlanReturnFocus?.isConnected) {
+              this.floorPlanReturnFocus.focus({ preventScroll: true });
             }
           }
         }
@@ -3083,27 +3162,38 @@
           }
 
           if (matched.length > 0) {
+            const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+            const compareField = (a, b, field) => collator.compare(
+              String(a[field] ?? '').trim(), String(b[field] ?? '').trim()
+            );
+            const primaryField = t ? 'table' : 'name';
+            const secondaryField = t ? 'name' : 'table';
+            matched.sort((a, b) => compareField(a, b, primaryField) || compareField(a, b, secondaryField));
+
             // If this was a table-only search, show the "Guests at this table" heading,
             // otherwise show generic results heading. Keep language consistent.
             const heading = t && !q ? 'Guests at this table / 同桌宾客:' : 'Guests Found / 查询结果:';
             let html = `<h4 class="text-xs font-bold text-[#967b5f] uppercase tracking-widest mt-2 mb-1">${heading}</h4>`;
             matched.forEach(g => {
               const isCheckedIn = g.checkedIn === true;
+              const tableNumber = FloorPlanViewer.normalizeTable(g.table);
+              const cardTag = tableNumber === null ? 'div' : 'button';
+              const cardAction = tableNumber === null ? '' : `type="button" data-floor-table="${tableNumber}" aria-haspopup="dialog" aria-controls="floor-modal" aria-label="${this.escapeHtml(`View Table ${tableNumber} on floor plan for ${g.name} / 查看第 ${tableNumber} 桌位置`)}"`;
               html += `
-                <div class="bg-white border ${isCheckedIn ? 'border-green-300 bg-green-50/20' : 'border-[#edd185]/40'} p-4 rounded-2xl ${t && !q ? '' : 'flex items-center justify-between'} transition-all hover:bg-[#fffdf9] shadow-sm">
+                <${cardTag} ${cardAction} class="w-full text-left ${tableNumber === null ? '' : 'seat-result-button cursor-pointer'} bg-white border ${isCheckedIn ? 'border-green-300 bg-green-50/20' : 'border-[#edd185]/40'} p-4 rounded-2xl ${t && !q ? '' : 'flex items-center justify-between'} transition-all hover:bg-[#fffdf9] shadow-sm">
                   <div>
                     <div class="flex items-center gap-2">
-                      <h5 class="font-bold text-themeBrownDark text-md">${g.name}</h5>
+                      <h5 class="font-bold text-themeBrownDark text-md">${this.escapeHtml(g.name)}</h5>
                       ${isCheckedIn ? '<span class="px-2 py-0.5 bg-green-100 text-green-800 text-[9px] font-bold rounded">Checked In / 已签到</span>' : ''}
                     </div>
-                    <span class="text-xs text-[#7a6655]">${g.relation || 'Guest / 宾客'}</span>
+                    <span class="text-xs text-[#7a6655]">${this.escapeHtml(g.relation || 'Guest / 宾客')}</span>
                   </div>
                   <div class="text-right">
                     <span class="text-[10px] text-[#7a6655]/50 block">Assigned Table / 指定桌号:</span>
-                    <span class="font-serifTitle text-lg font-bold text-[#967b5f]">${g.table || 'Table TBD'}</span>
+                    <span class="font-serifTitle text-lg font-bold text-[#967b5f]">${tableNumber === null ? '' : '<i class="fa-solid fa-map-location-dot text-xs mr-1" aria-hidden="true"></i>'}${this.escapeHtml(g.table || 'Table TBD')}</span>
                     <span class="text-[10px] text-[#7a6655]/60 block">${g.attendCount || 1} Pax / 人</span>
                   </div>
-                </div>
+                </${cardTag}>
               `;
             });
             resultsContainer.innerHTML = html;
@@ -3213,15 +3303,15 @@
             filtered.map(g => {
               const isChecked = g.checkedIn === true;
               return `
-              <tr class="hover:bg-themeGoldLight/30 transition border-b border-themeBrown/5">
+              <tr ${this.getFloorPlanRowAttributes(g.table)} class="hover:bg-themeGoldLight/30 transition border-b border-themeBrown/5">
                 <td class="p-3 font-semibold text-themeBrownDark">${g.name || ''}</td>
                 <td class="p-3 font-medium text-[#7a6655]">${g.attendCount || 1} Pax</td>
               <td class="p-3 text-[#7a6655]">${g.relation || '-'}</td>
                 <td class="p-3 text-themeBrown font-bold">${g.table || '-'}</td>
                 <td class="p-3 text-center">
-                <button onclick="window.app.handleCheckInButtonClicked('${g.id}', ${isChecked})" class="px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-xs transition duration-200 ${isChecked
+                <button type="button" onclick="window.app.handleCheckInButtonClicked('${g.id}', ${isChecked})" class="px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition duration-200 ${isChecked
                   ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300'
-                  : 'bg-themeGoldLight text-themeBrown hover:bg-white border border-[#edd185]'
+                  : 'bg-[#80664f] text-white hover:bg-[#6c543f] border border-[#6c543f]'
                 }">
                   ${isChecked ? '<i class="fa-solid fa-square-check mr-1 text-green-700"></i> Checked / 已到' : 'Check-In / 未到'}
                 </button>
@@ -3457,7 +3547,7 @@
               ? '<span class="ml-2 text-[9px] font-normal text-themeBrownMuted">Spare / 备用桌</span>' : '';
             const color = remaining === 0 ? 'text-red-600 font-bold' : (remaining < 3 ? 'text-orange-500' : 'text-green-600');
             return `
-            <tr class="border-b border-themeBrown/5">
+            <tr ${this.getFloorPlanRowAttributes(tableName)} class="hover:bg-themeGoldLight/30 transition border-b border-themeBrown/5">
               <td class="p-3 font-bold text-themeBrownDark"><span>${tableName}</span>${spareLabel}</td>
               <td class="p-3">${count} / ${capacity}</td>
               <td class="p-3 ${color}">${remaining}</td>
@@ -3593,7 +3683,8 @@
           }
 
           const seatQuery = document.getElementById('seat-search').value;
-          this.ui.renderPublicSeatLookup(seatQuery);
+          const seatTableQuery = document.getElementById('seat-table-search').value;
+          this.ui.renderPublicSeatLookup(seatQuery, seatTableQuery);
         }
 
         _onAuthStateChange(isAuthenticated) {
@@ -3644,7 +3735,7 @@
           });
           document.getElementById('btn-open-management').addEventListener('click', () => this.ui.openModal('management-modal'));
           document.getElementById('btn-open-seat').addEventListener('click', () => this.ui.openModal('seat-modal'));
-          document.getElementById('btn-open-floor').addEventListener('click', () => this.ui.openModal('floor-modal'));
+          document.getElementById('btn-open-floor').addEventListener('click', () => this.ui.openFloorPlan());
           document.getElementById('btn-open-menu').addEventListener('click', () => this.ui.openModal('menu-modal'));
           document.getElementById('btn-open-share').addEventListener('click', () => this.ui.openModal('share-modal'));
           document.getElementById('btn-open-tab-control').addEventListener('click', () => {
@@ -3679,6 +3770,12 @@
 
           document.getElementById('btn-back-seat').addEventListener('click', () => this.ui.closeModal('seat-modal'));
           document.getElementById('btn-back-floor').addEventListener('click', () => this.ui.closeModal('floor-modal'));
+          document.getElementById('floor-modal').addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              this.ui.closeModal('floor-modal');
+            }
+          });
           document.getElementById('btn-back-menu').addEventListener('click', () => this.ui.closeModal('menu-modal'));
           document.getElementById('btn-back-share').addEventListener('click', () => this.ui.closeModal('share-modal'));
           document.getElementById('btn-back-management').addEventListener('click', () => this.ui.closeModal('management-modal'));
@@ -3703,6 +3800,22 @@
           document.getElementById('btn-download-guest-list').addEventListener('click', () => this.ui.downloadGuestListExcel());
 
           // Live filtration and search
+          const openTableFromRow = event => {
+            const row = event.target.closest('tr[data-floor-table]');
+            if (!row) return;
+            if (event.type === 'keydown') {
+              if (event.target !== row || !['Enter', ' '].includes(event.key)) return;
+              event.preventDefault();
+            } else if (event.target.closest('button, a, input, select, textarea, label, [role="button"]')) return;
+            this.ui.openFloorPlan(row.dataset.floorTable, row);
+          };
+          const adminTables = document.getElementById('admin-display-area');
+          adminTables.addEventListener('click', openTableFromRow);
+          adminTables.addEventListener('keydown', openTableFromRow);
+          document.getElementById('search-results').addEventListener('click', event => {
+            const card = event.target.closest('button[data-floor-table]');
+            if (card) this.ui.openFloorPlan(card.dataset.floorTable, card);
+          });
           document.getElementById('seat-search').addEventListener('input', (e) => {
             this.ui.renderPublicSeatLookup(e.target.value.trim(), document.getElementById('seat-table-search').value.trim());
           });
