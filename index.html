@@ -256,6 +256,31 @@
       max-height: 100dvh;
     }
 
+    #seat-modal {
+      top: var(--seat-viewport-top, 0px);
+      bottom: auto;
+      height: var(--seat-viewport-height, 100dvh);
+      overflow: hidden;
+    }
+
+    #seat-modal > .seat-panel {
+      height: 100% !important;
+      min-height: 0;
+      max-height: 100%;
+      margin: 0;
+    }
+
+    #seat-scroll {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+      scroll-padding-block: 20px;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
     #management-modal {
       top: var(--management-viewport-top, 0px);
       bottom: auto;
@@ -548,14 +573,16 @@
           </p>
 
           <div class="flex flex-col items-center justify-center gap-3 pt-1 shrink-0">
-            <a href="https://maps.app.goo.gl/D28GeFUhhg9ZXqcb6?g_st=aw" target="_blank" rel="noopener noreferrer"
-              aria-label="Open map"
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=Restoran%20Yin%20Phun%20Low%2C%20116-119%20Jalan%20Terminal%20Kampar%201%2C%2031900%20Kampar%2C%20Perak%2C%20Malaysia"
+              aria-label="Open venue in Google Maps / 使用 Google Maps 打开地点"
+              title="Open in Google Maps / 使用 Google Maps 打开"
               class="w-11 h-11 rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition-transform overflow-hidden bg-white/20">
               <img src="map.png" alt="Map" class="w-full h-full object-cover">
             </a>
 
-            <a href="https://waze.com/ul/hw0zbtdju2" target="_blank" rel="noopener noreferrer"
-              aria-label="Open Waze"
+            <a href="https://waze.com/ul?ll=4.318378%2C101.148055&amp;navigate=yes"
+              aria-label="Navigate to venue in Waze / 使用 Waze 导航"
+              title="Open in Waze / 使用 Waze 打开"
               class="w-11 h-11 rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition-transform overflow-hidden bg-white/20">
               <img src="waze.png" alt="Waze" class="w-full h-full object-cover">
             </a>
@@ -882,10 +909,10 @@
   <!-- 1. FIND YOUR SEAT MODAL -->
   <div id="seat-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
     <div
-      class="bg-[#fbf6e9] border border-themeGold/80 rounded-[32px] w-full max-w-[440px] max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-300">
+      class="seat-panel bg-[#fbf6e9] border border-themeGold/80 rounded-[32px] w-full max-w-[440px] max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-300">
 
       <!-- Top Elegant Bar with Bilingual Labels -->
-      <div class="px-3 sm:px-6 pt-6 pb-2 flex items-center justify-between gap-3 bg-themeGold/15 border-b border-themeBrown/5">
+      <div class="px-3 sm:px-6 pt-6 pb-2 flex shrink-0 items-center justify-between gap-3 bg-themeGold/15 border-b border-themeBrown/5">
         <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           <button id="btn-back-seat"
             class="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center hover:bg-black/10 transition shrink-0"
@@ -901,14 +928,14 @@
           </div>
         </div>
         <button id="btn-seat-floor-plan" type="button" onclick="window.app.ui.openModal('floor-modal')"
-          class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-themeGoldLight border border-themeGold text-themeBrownDark text-xs font-semibold hover:bg-themeGold"
+          class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap px-4 py-2.5 rounded-full bg-[#80664f] border border-[#6c543f] text-white text-sm font-bold shadow-md hover:bg-[#6c543f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition"
           aria-haspopup="dialog" aria-controls="floor-modal">
-          <i class="fa-solid fa-map text-[10px] mr-2" aria-hidden="true"></i> Floor Plan
+          <i class="fa-solid fa-map text-base" aria-hidden="true"></i> Floor Plan
         </button>
       </div>
 
       <!-- Search Content Section with Bilingual Instructions -->
-      <div class="p-6 overflow-y-auto no-scrollbar flex-1 space-y-4">
+      <div id="seat-scroll" class="p-6 overflow-y-auto no-scrollbar flex-1 space-y-4">
         <p class="text-xs md:text-sm text-themeBrownMuted text-center leading-relaxed">
           Enter your name to easily locate your assigned Table and see who is sharing the celebration with you!<br>
           <span class="text-[11px] opacity-80 block mt-1 font-medium">请输入您的姓名以轻松查询您的宴席座位，并查看与您同桌共庆的宾客！</span>
@@ -2520,7 +2547,7 @@
 
         init() {
           this._setupModals();
-          this._setupManagementViewport();
+          this._setupModalViewports();
           this.floorPlanViewer = new FloorPlanViewer();
           applyTabVisibilityState();
           populateTabControlForm();
@@ -2553,8 +2580,8 @@
           });
         }
 
-        _setupManagementViewport() {
-          const syncViewport = () => this._syncManagementViewport();
+        _setupModalViewports() {
+          const syncViewport = () => this._syncModalViewports();
           window.addEventListener('resize', syncViewport);
           window.addEventListener('pageshow', syncViewport);
           window.visualViewport?.addEventListener('resize', syncViewport);
@@ -2562,11 +2589,13 @@
           syncViewport();
         }
 
-        _syncManagementViewport() {
+        _syncModalViewports() {
           const viewport = window.visualViewport;
-          const modal = document.getElementById('management-modal');
-          modal.style.setProperty('--management-viewport-height', `${viewport?.height || window.innerHeight}px`);
-          modal.style.setProperty('--management-viewport-top', `${viewport?.offsetTop || 0}px`);
+          ['management', 'seat'].forEach(name => {
+            const modal = document.getElementById(`${name}-modal`);
+            modal.style.setProperty(`--${name}-viewport-height`, `${viewport?.height || window.innerHeight}px`);
+            modal.style.setProperty(`--${name}-viewport-top`, `${viewport?.offsetTop || 0}px`);
+          });
         }
 
         _resetManagementScroll() {
@@ -2684,10 +2713,11 @@
 
             // Reset the Management Modal to Page 1 (List View) whenever it is opened
             if (id === 'management-modal' && wasHidden) {
-              this._syncManagementViewport();
+              this._syncModalViewports();
               if ((this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) this.showMgmtWishesView(false);
               else this.showMgmtListView();
             }
+            if (id === 'seat-modal' && wasHidden) this._syncModalViewports();
             if (id === 'floor-modal' && wasHidden) this.floorPlanViewer.reset();
             if (id === 'share-modal' && wasHidden) window.shareUploader.open();
             if (['management-modal', 'tab-control-modal'].includes(id) &&
@@ -2721,6 +2751,7 @@
 
         resetModalState(id) {
           if (id === 'seat-modal') {
+            document.getElementById('seat-scroll').scrollTop = 0;
             ['seat-search', 'seat-table-search'].forEach((inputId) => {
               const input = document.getElementById(inputId);
               if (input) {
