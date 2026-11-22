@@ -359,6 +359,40 @@
       pointer-events: none;
     }
 
+    .floor-plan-table-targets {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #floor-plan-table-help[hidden] {
+      display: none;
+    }
+
+    .floor-plan-table-button {
+      position: absolute;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .floor-plan-table-button:focus-visible {
+      outline: 3px solid #80664f;
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      .floor-plan-table-button:hover {
+        border-color: #80664f;
+        background: rgba(237, 209, 133, 0.25);
+      }
+    }
+
     .seat-result-button:focus-visible {
       outline: 3px solid #80664f;
       outline-offset: 2px;
@@ -1035,6 +1069,7 @@
         <div id="floor-plan-viewport" class="floor-plan-viewport" tabindex="0" role="region"
           aria-label="Zoomable floor plan" aria-describedby="floor-plan-help">
           <img src="floor1.png" id="zoom-map" alt="Wedding Floor Plan Layout" width="748" height="698" draggable="false">
+          <div id="floor-plan-table-targets" class="floor-plan-table-targets" role="group" aria-label="View guests by table / 按桌号查看宾客"></div>
           <div id="floor-plan-table-highlight" class="floor-plan-table-highlight" hidden aria-hidden="true"></div>
         </div>
 
@@ -1049,10 +1084,39 @@
         </div>
 
         <p id="floor-plan-help" class="shrink-0 text-xs text-themeBrownMuted text-center leading-relaxed">
+          <span id="floor-plan-table-help" class="block">Tap a table for guests. / 点击桌号查看宾客。</span>
           Pinch or use + / − to zoom. Drag to move.<br>
           <span class="text-[10px]">双指缩放或点击 + / −，拖动查看。</span>
           <span class="sr-only">Mouse wheel also zooms. Use arrow keys to move, + and − to zoom, and 0 to fit.</span>
         </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="floor-guests-modal" class="modal-backdrop fixed inset-0 flex items-center justify-center p-4 hidden"
+    style="z-index:100000" role="dialog" aria-modal="true" aria-labelledby="floor-guests-title">
+    <div class="bg-[#fbf6e9] border border-themeGold/80 rounded-3xl w-full max-w-xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex shrink-0 items-center justify-between gap-3 p-5 border-b border-themeBrown/15">
+        <div>
+          <h3 id="floor-guests-title" class="font-bold text-lg text-themeBrownDark">Table Guests / 同桌宾客</h3>
+          <p class="text-xs text-themeBrownMuted">Guests at this table / 本桌宾客</p>
+        </div>
+        <button id="btn-close-floor-guests" type="button" aria-label="Close guest list / 关闭宾客名单"
+          class="w-10 h-10 shrink-0 rounded-full bg-themeBrown/10 text-themeBrownDark hover:bg-themeBrown/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-themeBrown">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="floor-guests-scroll" class="min-h-0 overflow-y-auto" tabindex="0" role="region" aria-label="Table guest list / 本桌宾客名单">
+        <table class="w-full table-fixed text-left text-sm">
+          <thead class="sticky top-0 bg-[#f5e9c9] text-themeBrownDark">
+            <tr>
+              <th scope="col" class="w-2/5 p-3">Name / 姓名</th>
+              <th scope="col" class="w-16 p-3 text-center">Pax / 人数</th>
+              <th scope="col" class="p-3">Relation / 关系</th>
+            </tr>
+          </thead>
+          <tbody id="floor-guests-body" class="divide-y divide-themeBrown/10"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -2427,14 +2491,34 @@
           return Object.hasOwn(FloorPlanViewer.tablePositions, number) ? number : null;
         }
 
-        constructor() {
+        constructor(onTableSelect) {
           this.viewport = document.getElementById('floor-plan-viewport');
           this.image = document.getElementById('zoom-map');
           this.highlight = document.getElementById('floor-plan-table-highlight');
+          this.tableTargets = document.getElementById('floor-plan-table-targets');
+          this.onTableSelect = onTableSelect;
           this.selectedTable = null;
+          this.tapCandidate = null;
           this.pointers = new Map();
           this.scale = 1;
           this.x = this.y = 0;
+
+          this.tableButtons = Object.keys(FloorPlanViewer.tablePositions).map(table => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'floor-plan-table-button';
+            button.dataset.table = table;
+            button.setAttribute('aria-label', `View guests at Table ${table} / 查看第 ${table} 桌宾客`);
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.setAttribute('aria-controls', 'floor-guests-modal');
+            button.title = `Table ${table} / 第 ${table} 桌`;
+            button.addEventListener('click', event => {
+              // Pointer taps are handled after the gesture ends; keyboard clicks have no pointer gesture.
+              if (event.detail === 0 && this.selectedTable === null) this.onTableSelect(Number(table), button);
+            });
+            return button;
+          });
+          this.tableTargets.replaceChildren(...this.tableButtons);
 
           document.getElementById('btn-floor-zoom-in').addEventListener('click', () => this.zoomTo(this.scale * 1.4));
           document.getElementById('btn-floor-zoom-out').addEventListener('click', () => this.zoomTo(this.scale / 1.4));
@@ -2451,8 +2535,13 @@
           this.viewport.addEventListener('pointerdown', (event) => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
             event.preventDefault();
-            this.viewport.focus({ preventScroll: true });
-            this.pointers.set(event.pointerId, this._point(event));
+            const tableButton = event.target.closest('.floor-plan-table-button');
+            (tableButton || this.viewport).focus({ preventScroll: true });
+            const point = this._point(event);
+            this.pointers.set(event.pointerId, point);
+            this.tapCandidate = this.pointers.size === 1 && tableButton && this.selectedTable === null
+              ? { pointerId: event.pointerId, point, button: tableButton, table: Number(tableButton.dataset.table) }
+              : null;
             this.viewport.setPointerCapture(event.pointerId);
             this._startGesture();
             this._render();
@@ -2460,7 +2549,9 @@
           this.viewport.addEventListener('pointermove', (event) => {
             if (!this.pointers.has(event.pointerId)) return;
             event.preventDefault();
-            this.pointers.set(event.pointerId, this._point(event));
+            const point = this._point(event);
+            this.pointers.set(event.pointerId, point);
+            if (this.tapCandidate && Math.hypot(point.x - this.tapCandidate.point.x, point.y - this.tapCandidate.point.y) > 8) this.tapCandidate = null;
             const points = [...this.pointers.values()];
             const start = this.gesture;
             if (points.length >= 2) {
@@ -2477,9 +2568,14 @@
           });
           const endGesture = (event) => {
             if (!this.pointers.delete(event.pointerId)) return;
+            const tap = this.tapCandidate;
+            this.tapCandidate = null;
             if (this.viewport.hasPointerCapture(event.pointerId)) this.viewport.releasePointerCapture(event.pointerId);
             this._startGesture();
             this._render();
+            const point = this._point(event);
+            if (event.type === 'pointerup' && tap?.pointerId === event.pointerId && this.selectedTable === null &&
+              Math.hypot(point.x - tap.point.x, point.y - tap.point.y) <= 8) this.onTableSelect(tap.table, tap.button);
           };
           ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => this.viewport.addEventListener(type, endGesture));
           this.viewport.addEventListener('keydown', (event) => {
@@ -2490,7 +2586,7 @@
               this._render();
             } else if (event.key === '+' || event.key === '=') this.zoomTo(this.scale * 1.4);
             else if (event.key === '-') this.zoomTo(this.scale / 1.4);
-            else if (event.key === '0' || event.key === 'Home') this.reset();
+            else if (event.key === '0' || event.key === 'Home') this.reset(1);
             else return;
             event.preventDefault();
           });
@@ -2525,6 +2621,8 @@
         setTable(table) {
           this.selectedTable = FloorPlanViewer.normalizeTable(table);
           this.highlight.hidden = this.selectedTable === null;
+          this.tableTargets.hidden = this.selectedTable !== null;
+          document.getElementById('floor-plan-table-help').hidden = this.selectedTable !== null;
           document.getElementById('floor-plan-caption').textContent = this.selectedTable === null
             ? '婚宴桌子分布位置'
             : `Table ${this.selectedTable} highlighted / 已圈出第 ${this.selectedTable} 桌`;
@@ -2538,6 +2636,7 @@
           if (!width || !height) return;
           const pointerIds = [...this.pointers.keys()];
           this.pointers.clear();
+          this.tapCandidate = null;
           pointerIds.forEach(id => {
             if (this.viewport.hasPointerCapture(id)) this.viewport.releasePointerCapture(id);
           });
@@ -2564,6 +2663,14 @@
           this._startGesture();
         }
 
+        _positionTableElement(element, table, size) {
+          const [x, y] = FloorPlanViewer.tablePositions[table];
+          const diameter = this.fitWidth * this.scale * size;
+          element.style.width = element.style.height = `${diameter}px`;
+          element.style.left = `calc(50% + ${this.x + (x - 0.5) * this.fitWidth * this.scale}px)`;
+          element.style.top = `calc(50% + ${this.y + (y - 0.5) * this.fitHeight * this.scale}px)`;
+        }
+
         _render() {
           if (!this.fitWidth) return;
           const maxX = Math.max(0, (this.fitWidth * this.scale - this.viewport.clientWidth) / 2);
@@ -2572,12 +2679,8 @@
           this.y = this._clamp(this.y, -maxY, maxY);
           this.image.style.transform = `translate(-50%, -50%) translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
           if (this.selectedTable !== null) {
-            const [x, y] = FloorPlanViewer.tablePositions[this.selectedTable];
-            const diameter = this.fitWidth * this.scale * 0.096;
-            this.highlight.style.width = this.highlight.style.height = `${diameter}px`;
-            this.highlight.style.left = `calc(50% + ${this.x + (x - 0.5) * this.fitWidth * this.scale}px)`;
-            this.highlight.style.top = `calc(50% + ${this.y + (y - 0.5) * this.fitHeight * this.scale}px)`;
-          }
+            this._positionTableElement(this.highlight, this.selectedTable, 0.096);
+          } else this.tableButtons.forEach(button => this._positionTableElement(button, button.dataset.table, 0.08));
           this.viewport.classList.toggle('is-dragging', this.pointers.size > 0);
           document.getElementById('floor-plan-zoom').textContent = `${Math.round(this.scale * 100)}%`;
           document.getElementById('btn-floor-zoom-out').disabled = this.scale <= 1;
@@ -2604,12 +2707,13 @@
           this.currentView = 'list';
           this.guestTableSort = { column: null, direction: 'asc' };
           this.capacityTableSort = { column: null, direction: 'asc' };
+          this.floorGuestsTable = null;
         }
 
         init() {
           this._setupModals();
           this._setupModalViewports();
-          this.floorPlanViewer = new FloorPlanViewer();
+          this.floorPlanViewer = new FloorPlanViewer((table, trigger) => this.openFloorTableGuests(table, trigger));
           applyTabVisibilityState();
           populateTabControlForm();
           this._setupFloatingAnimation();
@@ -2783,6 +2887,11 @@
               this.floorPlanViewer.reset();
               document.getElementById('btn-back-floor').focus({ preventScroll: true });
             }
+            if (id === 'floor-guests-modal' && wasHidden) {
+              this.renderFloorTableGuests();
+              document.getElementById('floor-guests-scroll').scrollTop = 0;
+              document.getElementById('btn-close-floor-guests').focus({ preventScroll: true });
+            }
             if (id === 'share-modal' && wasHidden) window.shareUploader.open();
             if (['management-modal', 'tab-control-modal'].includes(id) &&
               (this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) {
@@ -2814,6 +2923,30 @@
         getFloorPlanRowAttributes(table) {
           const number = FloorPlanViewer.normalizeTable(table);
           return number === null ? '' : `data-floor-table="${number}" tabindex="0" aria-haspopup="dialog" aria-controls="floor-modal" aria-label="View Table ${number} on floor plan / 查看第 ${number} 桌位置"`;
+        }
+
+        openFloorTableGuests(table, trigger) {
+          const number = FloorPlanViewer.normalizeTable(table);
+          if (number === null || this.floorPlanViewer.selectedTable !== null || this.pendingNavigationDepth !== null ||
+            document.getElementById('floor-modal').classList.contains('hidden')) return;
+          this.floorGuestsTable = number;
+          this.floorGuestsReturnFocus = trigger;
+          this.openModal('floor-guests-modal');
+        }
+
+        renderFloorTableGuests() {
+          if (this.floorGuestsTable === null || document.getElementById('floor-guests-modal').classList.contains('hidden')) return;
+          const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+          const guests = this.db.guests.filter(guest => FloorPlanViewer.normalizeTable(guest.table) === this.floorGuestsTable)
+            .sort((a, b) => collator.compare(String(a.name ?? '').trim(), String(b.name ?? '').trim()));
+          document.getElementById('floor-guests-title').textContent = `Table ${this.floorGuestsTable} / 第 ${this.floorGuestsTable} 桌`;
+          document.getElementById('floor-guests-body').innerHTML = guests.length ? guests.map(guest => `
+            <tr>
+              <td class="p-3 break-words font-semibold text-themeBrownDark">${this.escapeHtml(guest.name || 'Guest / 宾客')}</td>
+              <td class="p-3 text-center align-top">${parseInt(guest.attendCount, 10) || 1}</td>
+              <td class="p-3 break-words text-themeBrownMuted">${this.escapeHtml(guest.relation || 'Guest / 宾客')}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="3" class="p-5 text-center text-themeBrownMuted">No guests assigned to this table yet.<br>本桌暂未安排宾客。</td></tr>';
         }
 
         openSettingsSection(id) {
@@ -2946,6 +3079,9 @@
             }
             if (id === 'floor-modal' && this.floorPlanReturnFocus?.isConnected) {
               this.floorPlanReturnFocus.focus({ preventScroll: true });
+            }
+            if (id === 'floor-guests-modal' && this.floorGuestsReturnFocus?.isConnected) {
+              this.floorGuestsReturnFocus.focus({ preventScroll: true });
             }
           }
         }
@@ -3685,6 +3821,7 @@
           const seatQuery = document.getElementById('seat-search').value;
           const seatTableQuery = document.getElementById('seat-table-search').value;
           this.ui.renderPublicSeatLookup(seatQuery, seatTableQuery);
+          this.ui.renderFloorTableGuests();
         }
 
         _onAuthStateChange(isAuthenticated) {
@@ -3770,6 +3907,23 @@
 
           document.getElementById('btn-back-seat').addEventListener('click', () => this.ui.closeModal('seat-modal'));
           document.getElementById('btn-back-floor').addEventListener('click', () => this.ui.closeModal('floor-modal'));
+          document.getElementById('btn-close-floor-guests').addEventListener('click', () => this.ui.closeModal('floor-guests-modal'));
+          document.getElementById('floor-guests-modal').addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              this.ui.closeModal('floor-guests-modal');
+            } else if (event.key === 'Tab') {
+              const close = document.getElementById('btn-close-floor-guests');
+              const scroll = document.getElementById('floor-guests-scroll');
+              if (event.shiftKey && document.activeElement === close) {
+                event.preventDefault();
+                scroll.focus();
+              } else if (!event.shiftKey && document.activeElement === scroll) {
+                event.preventDefault();
+                close.focus();
+              }
+            }
+          });
           document.getElementById('floor-modal').addEventListener('keydown', event => {
             if (event.key === 'Escape') {
               event.preventDefault();
