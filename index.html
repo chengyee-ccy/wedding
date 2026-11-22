@@ -488,6 +488,11 @@
         title="Admin Auth / 管理员登录">
         <i class="fa-solid fa-lock text-sm"></i>
       </button>
+      <button id="admin-settings-btn" type="button"
+        class="hidden absolute top-16 right-4 w-10 h-10 flex items-center justify-center rounded-full bg-themeGold/80 backdrop-blur-md border border-themeBrown/40 text-themeBrownDark shadow-lg hover:bg-white transition z-40"
+        title="Settings / 设置" aria-label="Settings / 设置" aria-haspopup="dialog" aria-controls="admin-settings-modal" aria-expanded="false">
+        <i class="fa-solid fa-gear text-sm" aria-hidden="true"></i>
+      </button>
     </div>
 
     <!-- MAIN BRANDING DETAILS with Elegant Font Layout -->
@@ -880,8 +885,8 @@
       class="bg-[#fbf6e9] border border-themeGold/80 rounded-[32px] w-full max-w-[440px] max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-300">
 
       <!-- Top Elegant Bar with Bilingual Labels -->
-      <div class="px-6 pt-6 pb-2 flex items-center justify-between bg-themeGold/15 border-b border-themeBrown/5">
-        <div class="flex items-center gap-3">
+      <div class="px-3 sm:px-6 pt-6 pb-2 flex items-center justify-between gap-3 bg-themeGold/15 border-b border-themeBrown/5">
+        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           <button id="btn-back-seat"
             class="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center hover:bg-black/10 transition shrink-0"
             aria-label="Back">
@@ -890,11 +895,16 @@
           <div class="w-8 h-8 rounded-full bg-[#edd185]/60 flex items-center justify-center text-themeBrownDark shrink-0">
             <i class="fa-solid fa-magnifying-glass text-xs"></i>
           </div>
-          <div>
-            <h3 class="font-bold text-lg text-themeBrownDark">Find Your Seat</h3>
+          <div class="min-w-0">
+            <h3 class="font-bold text-base sm:text-lg text-themeBrownDark">Find Your Seat</h3>
             <p class="text-[11px] text-themeBrownMuted -mt-0.5">查询您的宴席座位</p>
           </div>
         </div>
+        <button id="btn-seat-floor-plan" type="button" onclick="window.app.ui.openModal('floor-modal')"
+          class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-themeGoldLight border border-themeGold text-themeBrownDark text-xs font-semibold hover:bg-themeGold"
+          aria-haspopup="dialog" aria-controls="floor-modal">
+          <i class="fa-solid fa-map text-[10px] mr-2" aria-hidden="true"></i> Floor Plan
+        </button>
       </div>
 
       <!-- Search Content Section with Bilingual Instructions -->
@@ -1138,6 +1148,34 @@
     </div>
   </div>
 
+  <!-- ADMIN SETTINGS -->
+  <div id="admin-settings-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+    <div class="w-full max-w-[380px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[28px] border border-themeGold/80 bg-[#fbf6e9] p-6 shadow-2xl"
+      role="dialog" aria-modal="true" aria-labelledby="admin-settings-title">
+      <div class="mb-5 flex items-center justify-between gap-3">
+        <h3 id="admin-settings-title" class="font-bold text-lg text-themeBrownDark">Settings / 设置</h3>
+        <button id="btn-close-admin-settings" type="button" class="h-10 w-10 shrink-0 rounded-full bg-black/5 text-themeBrownDark hover:bg-black/10 transition" aria-label="Close settings / 关闭设置">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <button id="btn-open-tab-control" type="button"
+          class="flex w-full items-center gap-3 rounded-2xl border border-themeBrown/15 bg-white/80 p-4 text-left text-xs font-semibold text-themeBrownDark hover:bg-white transition">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-themeGoldLight text-themeBrown"><i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i></span>
+          <span>Button Control / 按钮控制</span>
+        </button>
+        <button id="btn-open-wishes-management" type="button"
+          class="flex w-full items-center gap-3 rounded-2xl border border-themeBrown/15 bg-white/80 p-4 text-left text-xs font-semibold text-themeBrownDark hover:bg-white transition"
+          aria-label="Manage Wishes Wall messages / 管理祝福墙留言">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-themeGoldLight text-themeBrown">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/><path d="M8 9h8M8 13h5"/></svg>
+          </span>
+          <span>Manage Wishes Wall / 管理祝福墙</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. CHECK-IN MANAGEMENT PANEL MODAL -->
   <div id="management-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
     <div
@@ -1152,10 +1190,10 @@
             <i class="fa-solid fa-arrow-left text-sm text-themeBrownDark"></i>
           </button>
           <div class="w-10 h-10 rounded-full bg-themeBrown/20 flex items-center justify-center text-themeBrownDark shrink-0">
-            <i class="fa-solid fa-users-gear text-lg"></i>
+            <i id="management-header-icon" class="fa-solid fa-users-gear text-lg" aria-hidden="true"></i>
           </div>
           <div>
-            <h3 class="font-bold text-lg text-themeBrownDark leading-tight">Check-In & Guest Management</h3>
+            <h3 id="management-header-title" class="font-bold text-lg text-themeBrownDark leading-tight">Check-In & Guest Management</h3>
             <!-- DB Connection Status Indicator -->
             <div class="flex items-center gap-2 mt-0.5">
               <span id="db-status-pill"
@@ -1175,8 +1213,8 @@
 
           <!-- Filter/Search Bar & Stats -->
           <div
-            class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white/50 p-4 rounded-2xl border border-themeBrown/10">
-            <div class="w-full md:max-w-sm space-y-2">
+            class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white/50 p-4 rounded-2xl border border-themeBrown/10">
+            <div class="w-full lg:max-w-sm space-y-2">
               <div class="relative">
                 <input id="admin-guest-filter" type="text" placeholder="Quick filter by Name / Table..."
                   class="w-full bg-white border border-themeBrown/20 rounded-xl py-2 pl-9 pr-10 text-xs focus:outline-none focus:ring-1 focus:ring-themeBrown"
@@ -1222,10 +1260,16 @@
               </label>
             </div>
 
-            <button id="btn-toggle-view"
-              class="px-4 py-2 bg-themeBrown/10 hover:bg-themeBrown/20 text-themeBrown text-xs font-bold rounded-xl whitespace-nowrap transition">
-              <i class="fa-solid fa-table-cells mr-1"></i> View Capacity
-            </button>
+            <div class="flex w-full flex-col gap-2 lg:w-[300px] lg:shrink-0 lg:items-end">
+              <button id="btn-toggle-view"
+                class="w-full lg:w-auto px-4 py-2 bg-themeBrown/10 hover:bg-themeBrown/20 text-themeBrown text-xs font-bold rounded-xl whitespace-nowrap transition">
+                <i class="fa-solid fa-table-cells mr-1"></i> View Capacity
+              </button>
+              <button id="btn-switch-to-add-page"
+                class="primary-gold-btn min-h-11 w-full rounded-xl px-3 py-2 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider shadow-md">
+                <i class="fa-solid fa-user-plus text-sm"></i> Add & Import Guests / 新增与导入宾客
+              </button>
+            </div>
           </div>
 
           <!-- Live Stats counter -->
@@ -1266,24 +1310,23 @@
 
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div class="p-2.5 rounded-xl bg-[#fffcf0] border border-[#edd185]/40 text-themeBrownDark">
-                <span class="font-bold text-[#967b5f] block">Table 1-2 / 第1-2桌</span>
-                <span class="text-[10px] text-themeBrownMuted leading-tight block">VVIP & Groom Family / VVIP
-                  与新郎家属</span>
+                <span class="font-bold text-[#967b5f] block">Table 1 / 第1桌</span>
+                <span class="text-[10px] text-themeBrownMuted leading-tight block">Host Family / 主家</span>
               </div>
 
               <div class="p-2.5 rounded-xl bg-[#fffcf0] border border-[#edd185]/40 text-themeBrownDark">
-                <span class="font-bold text-[#967b5f] block">Table 3-4 / 第3-4桌</span>
-                <span class="text-[10px] text-themeBrownMuted leading-tight block">Bride Family / 新娘家属</span>
+                <span class="font-bold text-[#967b5f] block">Table 2-7 / 第2-7桌</span>
+                <span class="text-[10px] text-themeBrownMuted leading-tight block">Groom's Relatives / 新郎亲戚</span>
               </div>
 
               <div class="p-2.5 rounded-xl bg-[#fffcf0] border border-[#edd185]/40 text-themeBrownDark">
-                <span class="font-bold text-[#967b5f] block">Table 5-6 / 第5-6桌</span>
-                <span class="text-[10px] text-themeBrownMuted leading-tight block">Highschool Friends / 中学挚友</span>
+                <span class="font-bold text-[#967b5f] block">Table 8-16 / 第8-16桌</span>
+                <span class="text-[10px] text-themeBrownMuted leading-tight block">Bride's Relatives &amp; Friends / 新娘亲戚朋友</span>
               </div>
 
               <div class="p-2.5 rounded-xl bg-[#fffcf0] border border-[#edd185]/40 text-themeBrownDark">
-                <span class="font-bold text-[#967b5f] block">Table 7-12 / 第7-12桌</span>
-                <span class="text-[10px] text-themeBrownMuted leading-tight block">College / 大学同学</span>
+                <span class="font-bold text-[#967b5f] block">Table 17-20 / 第17-20桌</span>
+                <span class="text-[10px] text-themeBrownMuted leading-tight block">Groom's Friends / 新郎朋友</span>
               </div>
             </div>
           </div>
@@ -1357,31 +1400,11 @@
             </button>
           </div>
 
-          <!-- NEW ADD BUTTON below the guest list table as requested -->
-          <div class="flex justify-center pt-2">
-            <div class="flex flex-wrap items-center justify-center gap-3">
-              <button id="btn-switch-to-add-page"
-                class="primary-gold-btn h-11 w-[300px] rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider shadow-md">
-                <i class="fa-solid fa-user-plus text-sm"></i> Add & Import Guests / 新增与导入宾客
-              </button>
-              <button id="btn-open-tab-control"
-                class="h-11 w-[300px] bg-white/80 hover:bg-white border border-themeBrown/15 text-themeBrown text-xs font-bold rounded-xl px-6 whitespace-nowrap shadow-sm transition flex items-center justify-center">
-                <i class="fa-solid fa-sliders text-sm mr-1"></i> Button Control / 按钮控制
-              </button>
-              <button id="btn-open-wishes-management" type="button"
-                class="h-11 w-11 shrink-0 bg-white/80 hover:bg-white border border-themeBrown/15 text-themeBrown rounded-xl shadow-sm transition flex items-center justify-center"
-                title="Manage Wishes Wall / 管理祝福墙" aria-label="Manage Wishes Wall messages / 管理祝福墙留言">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/><path d="M8 9h8M8 13h5"/></svg>
-              </button>
-            </div>
-          </div>
-
         </div>
 
         <!-- Wishes Wall management -->
         <div id="mgmt-wishes-page" class="hidden space-y-5">
           <div class="wish-admin-heading">
-            <button id="btn-back-from-wishes" type="button" class="wish-admin-back">← Back to Guest List / 返回宾客列表</button>
             <h3>Wishes Wall Messages / 祝福墙留言</h3>
           </div>
           <div class="wish-admin-feedback">
@@ -1538,10 +1561,12 @@
       </div>
     </div>
 
+  </div>
+
     <!-- TAB VISIBILITY CONTROL MODAL -->
     <div id="tab-control-modal" class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 hidden">
       <div
-        class="bg-[#fbf6e9] border-2 border-themeGold/80 rounded-[28px] w-full max-w-[480px] p-6 shadow-2xl relative text-center space-y-5 animate-in fade-in zoom-in duration-200">
+        class="bg-[#fbf6e9] border-2 border-themeGold/80 rounded-[28px] w-full max-w-[480px] max-h-[calc(100dvh-32px)] overflow-y-auto p-6 shadow-2xl relative text-center space-y-5 animate-in fade-in zoom-in duration-200">
         <div class="flex items-center justify-between gap-3 border-b border-themeBrown/10 pb-3">
           <div>
             <h4 class="flex items-center gap-2 font-bold text-lg text-themeBrownDark">
@@ -1610,6 +1635,15 @@
               </button>
             </div>
           </div>
+          <div class="rounded-2xl border border-themeBrown/15 bg-white/60 p-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-themeBrownDark text-sm">Wishes Wall / 祝福墙</span>
+              <button type="button" class="tab-visibility-toggle inline-flex h-8 w-14 items-center rounded-full border p-1 transition-all duration-200" data-target="wishes" data-enabled="true" role="switch" aria-checked="true" aria-label="Toggle Wishes Wall / 显示或隐藏祝福墙" style="background-color: rgb(109, 223, 115); border-color: rgb(109, 223, 115); justify-content: flex-end; overflow: hidden;">
+                <span class="toggle-knob h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200"></span>
+              </button>
+            </div>
+          </div>
+
         </div>
 
         <div class="flex gap-2 pt-2">
@@ -1711,7 +1745,8 @@
         seat: true,
         floor: true,
         menu: true,
-        share: true
+        share: true,
+        wishes: true
       };
 
       function readTabVisibilityState() {
@@ -1735,7 +1770,8 @@
           seat: document.getElementById('btn-open-seat'),
           floor: document.getElementById('btn-open-floor'),
           menu: document.getElementById('btn-open-menu'),
-          share: document.getElementById('btn-open-share')
+          share: document.getElementById('btn-open-share'),
+          wishes: document.getElementById('wishes-wall')
         };
 
         Object.entries(mapping).forEach(([key, el]) => {
@@ -1743,6 +1779,7 @@
           const shouldShow = !!state[key];
           el.classList.toggle('hidden', !shouldShow);
         });
+        window.app?.wishes?.updateFloatingVisibility();
       }
 
       function syncTabToggleButtons() {
@@ -1751,6 +1788,8 @@
           const target = button.dataset.target;
           const enabled = !!state[target];
           button.dataset.enabled = String(enabled);
+          button.setAttribute('role', 'switch');
+          button.setAttribute('aria-checked', String(enabled));
           const green = '#6dcf73';
           const red = '#f15d5d';
           button.style.backgroundColor = enabled ? green : red;
@@ -1797,6 +1836,9 @@
         };
 
         static passcode = "8888";
+        static defaultTableCapacity = 10;
+        static tableCapacities = { 2: 12, 8: 12, 9: 12, 19: 12, 21: 12, 7: 11, 11: 11 };
+        static spareTables = ['21'];
         static mockDbKey = "wedding_portal_offline_guests";
         static initialMockData = [
           { id: "guest1", name: "Wai Lik", attendCount: 1, relation: "The Groom / 新郎", table: "Table 1 / 第1桌", checkedIn: true },
@@ -2141,10 +2183,15 @@
           this.db = dbService;
         }
 
+        getTableCapacity(tableQuery) {
+          const tableNumber = Number(String(tableQuery ?? '').trim());
+          return WeddingConfig.tableCapacities[tableNumber] ?? WeddingConfig.defaultTableCapacity;
+        }
+
         getTableOccupancy() {
-          const tableMap = {};
+          const tableMap = Object.fromEntries(WeddingConfig.spareTables.map(table => [table, 0]));
           this.db.guests.forEach(g => {
-            const tableName = g.table || "Unassigned";
+            const tableName = String(g.table ?? '').trim() || "Unassigned";
             if (!tableMap[tableName]) tableMap[tableName] = 0;
             tableMap[tableName] += parseInt(g.attendCount || 1);
           });
@@ -2455,6 +2502,8 @@
        * Modal controls, render managers, visual animations.
        */
       class UIManager {
+        static adminNavigation = new Set(['admin-settings-modal', 'tab-control-modal', 'management-modal', 'mgmt-add-page', 'mgmt-wishes-page']);
+
         constructor(seatingManager, dbService, authController) {
           this.seating = seatingManager;
           this.db = dbService;
@@ -2528,8 +2577,9 @@
 
         _readNavigationStack(state) {
           const stack = state?.weddingNavigation;
-          return Array.isArray(stack) ? stack.filter(id => ['mgmt-add-page', 'mgmt-wishes-page'].includes(id) ||
-            document.getElementById(id)?.classList.contains('modal-backdrop')) : [];
+          return Array.isArray(stack) ? stack.filter(id =>
+            (this.auth.isAuthenticated || !UIManager.adminNavigation.has(id)) &&
+            (['mgmt-add-page', 'mgmt-wishes-page'].includes(id) || document.getElementById(id)?.classList.contains('modal-backdrop'))) : [];
         }
 
         _setupNavigationHistory() {
@@ -2573,6 +2623,7 @@
           }
 
           this.isRestoringNavigation = true;
+          this.restoringNavigationStack = nextStack;
           try {
             for (const id of this.navigationStack.slice(sharedDepth).reverse()) {
               if (id === 'mgmt-add-page') {
@@ -2592,6 +2643,7 @@
             this.navigationStack = [...nextStack];
           } finally {
             this.isRestoringNavigation = false;
+            this.restoringNavigationStack = null;
           }
         }
 
@@ -2622,6 +2674,7 @@
         }
 
         openModal(id) {
+          if (UIManager.adminNavigation.has(id) && !this.auth.isAuthenticated) return;
           if (this.pendingNavigationDepth !== null && !this.isRestoringNavigation) return;
           const m = document.getElementById(id);
           if (m) {
@@ -2632,17 +2685,38 @@
             // Reset the Management Modal to Page 1 (List View) whenever it is opened
             if (id === 'management-modal' && wasHidden) {
               this._syncManagementViewport();
-              this.showMgmtListView();
+              if ((this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) this.showMgmtWishesView(false);
+              else this.showMgmtListView();
             }
             if (id === 'floor-modal' && wasHidden) this.floorPlanViewer.reset();
             if (id === 'share-modal' && wasHidden) window.shareUploader.open();
+            if (['management-modal', 'tab-control-modal'].includes(id) &&
+              (this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) {
+              const settings = document.getElementById('admin-settings-modal');
+              settings.classList.add('hidden');
+              settings.classList.remove('flex');
+              document.getElementById('admin-settings-btn').setAttribute('aria-expanded', 'false');
+            }
             this._syncModalScrollLock();
             if (wasHidden) this._pushNavigationEntry(id);
+            if (id === 'admin-settings-modal') {
+              document.getElementById('admin-settings-btn').setAttribute('aria-expanded', 'true');
+              document.getElementById('btn-open-tab-control').focus({ preventScroll: true });
+            }
             if (id === 'schedule-modal') {
               document.getElementById('btn-open-schedule').setAttribute('aria-expanded', 'true');
               document.getElementById('btn-close-schedule').focus({ preventScroll: true });
             }
           }
+        }
+
+        openSettingsSection(id) {
+          if (!this.auth.isAuthenticated || this.pendingNavigationDepth !== null ||
+            !['tab-control-modal', 'management-modal'].includes(id)) return false;
+          const index = this.navigationStack.indexOf('admin-settings-modal');
+          if (index === -1) return false;
+          this.openModal(id);
+          return true;
         }
 
         resetModalState(id) {
@@ -2748,9 +2822,16 @@
             this.resetModalState(id);
             m.classList.add('hidden');
             m.classList.remove('flex');
+            if (['management-modal', 'tab-control-modal'].includes(id) && this.auth.isAuthenticated &&
+              (this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) this.openModal('admin-settings-modal');
             this._syncModalScrollLock();
             const activeElement = document.activeElement;
             if (activeElement?.matches('.glass-btn:not(:focus-visible)')) activeElement.blur();
+            if (id === 'admin-settings-modal') {
+              const trigger = document.getElementById('admin-settings-btn');
+              trigger.setAttribute('aria-expanded', 'false');
+              if (!trigger.classList.contains('hidden')) trigger.focus({ preventScroll: true });
+            }
             if (id === 'schedule-modal') {
               const trigger = document.getElementById('btn-open-schedule');
               trigger.setAttribute('aria-expanded', 'false');
@@ -2785,6 +2866,12 @@
         }
 
         // Transition to Management List View page
+        updateManagementHeader(settings = false) {
+          document.getElementById('management-header-title').textContent = settings ? 'Settings / 设置' : 'Check-In & Guest Management';
+          document.getElementById('management-header-icon').className = settings ? 'fa-solid fa-gear text-lg' : 'fa-solid fa-users-gear text-lg';
+          document.getElementById('btn-back-management').setAttribute('aria-label', settings ? 'Back to settings / 返回设置' : 'Back / 返回');
+        }
+
         showMgmtListView() {
           const navigationIndex = this.navigationStack.findIndex(id => ['mgmt-add-page', 'mgmt-wishes-page'].includes(id));
           if (!this.isRestoringNavigation && navigationIndex !== -1) {
@@ -2794,6 +2881,7 @@
           const listPage = document.getElementById('mgmt-list-page');
           const addPage = document.getElementById('mgmt-add-page');
           if (listPage && addPage) {
+            this.updateManagementHeader();
             listPage.classList.remove('hidden');
             addPage.classList.add('hidden');
             document.getElementById('mgmt-wishes-page').classList.add('hidden');
@@ -2808,6 +2896,7 @@
           const listPage = document.getElementById('mgmt-list-page');
           const addPage = document.getElementById('mgmt-add-page');
           if (listPage && addPage) {
+            this.updateManagementHeader();
             const wasHidden = addPage.classList.contains('hidden');
             listPage.classList.add('hidden');
             addPage.classList.remove('hidden');
@@ -2825,17 +2914,18 @@
           }
         }
 
-        showMgmtWishesView() {
+        showMgmtWishesView(recordNavigation = true) {
           if (!this.auth.isAuthenticated || (this.pendingNavigationDepth !== null && !this.isRestoringNavigation)) return;
           const page = document.getElementById('mgmt-wishes-page');
           const wasHidden = page.classList.contains('hidden');
+          this.updateManagementHeader(true);
           document.getElementById('mgmt-list-page').classList.add('hidden');
           document.getElementById('mgmt-add-page').classList.add('hidden');
           page.classList.remove('hidden');
           this._resetManagementScroll();
           if (wasHidden) {
             window.app.wishesManager.open();
-            this._pushNavigationEntry('mgmt-wishes-page');
+            if (recordNavigation) this._pushNavigationEntry('mgmt-wishes-page');
           }
         }
 
@@ -2915,10 +3005,11 @@
           }
 
           const currentOccupancy = this.seating.getTableOccupancyFor(tableName, editId || null);
-          const remaining = 10 - currentOccupancy;
+          const capacity = this.seating.getTableCapacity(tableName);
+          const remaining = capacity - currentOccupancy;
 
           if (remaining <= 0) {
-            statusElem.innerText = `Table ${tableName} 已满 10 人，请选择其他桌号。`;
+            statusElem.innerText = `Table ${tableName} 已满 ${capacity} 人，请选择其他桌号。`;
             statusElem.classList.remove('hidden');
             btn.disabled = true;
             return;
@@ -3298,8 +3389,8 @@
           if (this.capacityTableSort.column) {
             entries = entries.sort(([tableA, countA], [tableB, countB]) => {
               let aVal, bVal;
-              const remainingA = Math.max(0, 10 - countA);
-              const remainingB = Math.max(0, 10 - countB);
+              const remainingA = Math.max(0, this.seating.getTableCapacity(tableA) - countA);
+              const remainingB = Math.max(0, this.seating.getTableCapacity(tableB) - countB);
 
               switch (this.capacityTableSort.column) {
                 case 'table':
@@ -3329,12 +3420,15 @@
           this.updateSortIndicators();
 
           tbody.innerHTML = entries.map(([tableName, count]) => {
-            const remaining = Math.max(0, 10 - count);
+            const capacity = this.seating.getTableCapacity(tableName);
+            const remaining = Math.max(0, capacity - count);
+            const spareLabel = WeddingConfig.spareTables.includes(tableName)
+              ? '<span class="ml-2 text-[9px] font-normal text-themeBrownMuted">Spare / 备用桌</span>' : '';
             const color = remaining === 0 ? 'text-red-600 font-bold' : (remaining < 3 ? 'text-orange-500' : 'text-green-600');
             return `
             <tr class="border-b border-themeBrown/5">
-              <td class="p-3 font-bold text-themeBrownDark">${tableName}</td>
-              <td class="p-3">${count} / 10</td>
+              <td class="p-3 font-bold text-themeBrownDark"><span>${tableName}</span>${spareLabel}</td>
+              <td class="p-3">${count} / ${capacity}</td>
               <td class="p-3 ${color}">${remaining}</td>
               <td class="p-3 italic text-[9px] text-themeBrownMuted">${remaining === 0 ? 'Full' : 'Available'}</td>
             </tr>
@@ -3472,6 +3566,13 @@
         }
 
         _onAuthStateChange(isAuthenticated) {
+          const settings = document.getElementById('admin-settings-btn');
+          settings.classList.toggle('hidden', !isAuthenticated);
+          if (!isAuthenticated) {
+            settings.setAttribute('aria-expanded', 'false');
+            const adminRoot = this.ui.navigationStack.find(id => UIManager.adminNavigation.has(id));
+            if (adminRoot) this.ui.closeModal(adminRoot);
+          }
           const wrapper = document.getElementById('checkin-management-wrapper');
           if (wrapper) {
             if (isAuthenticated) {
@@ -3497,21 +3598,38 @@
             }
           });
           document.getElementById('admin-lock-btn').addEventListener('click', () => this.handleAdminLockClick());
+          document.getElementById('admin-settings-btn').addEventListener('click', () => this.ui.openModal('admin-settings-modal'));
+          document.getElementById('btn-close-admin-settings').addEventListener('click', () => this.ui.closeModal('admin-settings-modal'));
+          document.getElementById('admin-settings-modal').addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              this.ui.closeModal('admin-settings-modal');
+            } else if (event.key === 'Tab') {
+              const controls = [...document.querySelectorAll('#admin-settings-modal button')];
+              const first = controls[0], last = controls[controls.length - 1];
+              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+            }
+          });
           document.getElementById('btn-open-management').addEventListener('click', () => this.ui.openModal('management-modal'));
           document.getElementById('btn-open-seat').addEventListener('click', () => this.ui.openModal('seat-modal'));
           document.getElementById('btn-open-floor').addEventListener('click', () => this.ui.openModal('floor-modal'));
           document.getElementById('btn-open-menu').addEventListener('click', () => this.ui.openModal('menu-modal'));
           document.getElementById('btn-open-share').addEventListener('click', () => this.ui.openModal('share-modal'));
           document.getElementById('btn-open-tab-control').addEventListener('click', () => {
+            if (!this.auth.isAuthenticated) return;
             populateTabControlForm();
-            this.ui.openModal('tab-control-modal');
+            if (this.ui.openSettingsSection('tab-control-modal')) document.getElementById('btn-close-tab-control').focus({ preventScroll: true });
           });
-          document.getElementById('btn-open-wishes-management').addEventListener('click', () => this.ui.showMgmtWishesView());
-          document.getElementById('btn-back-from-wishes').addEventListener('click', () => this.ui.showMgmtListView());
+          document.getElementById('btn-open-wishes-management').addEventListener('click', () => {
+            if (!this.ui.openSettingsSection('management-modal')) return;
+            document.getElementById('btn-back-management').focus({ preventScroll: true });
+          });
           document.querySelectorAll('.tab-visibility-toggle').forEach((button) => {
             button.addEventListener('click', () => {
               const enabled = button.dataset.enabled !== 'true';
               button.dataset.enabled = String(enabled);
+              button.setAttribute('aria-checked', String(enabled));
               const green = '#6dcf73';
               const red = '#f15d5d';
               button.style.backgroundColor = enabled ? green : red;
@@ -3524,7 +3642,8 @@
           document.getElementById('btn-cancel-tab-control').addEventListener('click', () => this.ui.closeModal('tab-control-modal'));
           document.getElementById('btn-save-tab-control').addEventListener('click', () => {
             saveTabControlForm();
-            this.ui.closeModal('tab-control-modal');
+            const rootModal = this.ui.navigationStack[0] || 'tab-control-modal';
+            this.ui.closeModal(rootModal);
           });
 
           document.getElementById('btn-back-seat').addEventListener('click', () => this.ui.closeModal('seat-modal'));
@@ -3662,8 +3781,9 @@
           const tableName = table.trim();
           if (tableName) {
             const currentOccupancy = this.seating.getTableOccupancyFor(tableName, editId || null);
-            if (currentOccupancy + attend > 10) {
-              NotificationSystem.show(`Table ${tableName} 已超过容量 10 人，请减少人数或选择其他桌号。`);
+            const capacity = this.seating.getTableCapacity(tableName);
+            if (currentOccupancy + attend > capacity) {
+              NotificationSystem.show(`Table ${tableName} 已超过容量 ${capacity} 人，请减少人数或选择其他桌号。`);
               return;
             }
           }

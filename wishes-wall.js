@@ -452,7 +452,8 @@ class WishesWall {
   }
 
   updateFloatingVisibility() {
-    const show = !this.wallVisible && !document.hidden && !document.documentElement.classList.contains('modal-open');
+    const wallOnScreen = !this.section.classList.contains('hidden') && this.wallVisible;
+    const show = !wallOnScreen && !document.hidden && !document.documentElement.classList.contains('modal-open');
     this.floating.hidden = !show;
     this.floatingMessages.hidden = !this.showFloatingMessages || this.items.length === 0;
     this.floatingToggle.setAttribute('aria-expanded', String(this.showFloatingMessages));
@@ -697,7 +698,7 @@ class WishesWall {
   updateWallPlayback() {
     clearTimeout(this.wallResumeTimer);
     const keyboardReading = this.section.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
-    if (!this.wallTrack || !this.wallScrollable || !this.wallVisible || document.hidden ||
+    if (!this.wallTrack || !this.wallScrollable || this.section.classList.contains('hidden') || !this.wallVisible || document.hidden ||
       document.documentElement.classList.contains('modal-open') || this.reducedMotion.matches ||
       this.section.classList.contains('is-reading') || keyboardReading) return this.stopWallAnimation();
     const delay = (this.wallResumeAt || 0) - performance.now();
