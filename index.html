@@ -2694,6 +2694,7 @@
        */
       class UIManager {
         static adminNavigation = new Set(['admin-settings-modal', 'tab-control-modal', 'management-modal', 'mgmt-add-page', 'mgmt-wishes-page']);
+        static tableCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
         constructor(seatingManager, dbService, authController) {
           this.seating = seatingManager;
@@ -3380,8 +3381,8 @@
                   bVal = (b.relation || '').toLowerCase();
                   break;
                 case 'table':
-                  aVal = (a.table || '').toLowerCase();
-                  bVal = (b.table || '').toLowerCase();
+                  aVal = String(a.table ?? '').trim();
+                  bVal = String(b.table ?? '').trim();
                   break;
                 case 'status':
                   aVal = a.checkedIn ? 1 : 0;
@@ -3390,7 +3391,9 @@
                 default:
                   return 0;
               }
-              const cmp = aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+              const cmp = this.guestTableSort.column === 'table'
+                ? UIManager.tableCollator.compare(aVal, bVal)
+                : (aVal < bVal ? -1 : (aVal > bVal ? 1 : 0));
               return this.guestTableSort.direction === 'asc' ? cmp : -cmp;
             });
           }
@@ -3651,8 +3654,8 @@
 
               switch (this.capacityTableSort.column) {
                 case 'table':
-                  aVal = tableA.toLowerCase();
-                  bVal = tableB.toLowerCase();
+                  aVal = tableA.trim();
+                  bVal = tableB.trim();
                   break;
                 case 'occupancy':
                   aVal = countA;
@@ -3669,7 +3672,9 @@
                 default:
                   return 0;
               }
-              const cmp = aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+              const cmp = this.capacityTableSort.column === 'table'
+                ? UIManager.tableCollator.compare(aVal, bVal)
+                : (aVal < bVal ? -1 : (aVal > bVal ? 1 : 0));
               return this.capacityTableSort.direction === 'asc' ? cmp : -cmp;
             });
           }
