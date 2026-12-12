@@ -256,6 +256,70 @@
       max-height: 100dvh;
     }
 
+    #floor-guests-modal.can-manage > div {
+      max-width: 48rem;
+    }
+
+    @media (width > 41rem) {
+      #floor-guests-modal.can-manage th:first-child {
+        width: 27%;
+      }
+    }
+
+    /* Keep names beside the controls on phones by stacking the guest details. */
+    @media (max-width: 41rem) {
+      #floor-guests-modal.can-manage :is(table, thead, tbody) {
+        display: block;
+      }
+
+      #floor-guests-modal.can-manage tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 7.5rem 5.25rem;
+        align-items: center;
+        padding: .625rem .25rem;
+        font-size: .75rem;
+        line-height: 1rem;
+      }
+
+      #floor-guests-modal.can-manage tr > :is(th, td) {
+        width: auto;
+        padding: .125rem .25rem;
+      }
+
+      #floor-guests-modal.can-manage th:nth-child(2),
+      #floor-guests-modal.can-manage th:nth-child(3) {
+        display: none;
+      }
+
+      #floor-guests-modal.can-manage td:nth-child(-n+3) {
+        grid-column: 1;
+        text-align: left;
+        padding-left: .5rem;
+      }
+
+      #floor-guests-modal.can-manage td:nth-child(2)::before {
+        content: "Pax / 人数 ";
+      }
+
+      #floor-guests-modal.can-manage td:nth-child(4) {
+        grid-area: 1 / 2 / 4;
+      }
+
+      #floor-guests-modal.can-manage td:nth-child(5) {
+        grid-area: 1 / 3 / 4;
+      }
+
+      #floor-guests-modal.can-manage td[colspan] {
+        grid-column: 1 / -1;
+        text-align: center;
+      }
+    }
+
+    /* Keep the editor above the floor plan, below confirmation dialogs. */
+    #management-modal:has(#mgmt-add-page:not(.hidden)) {
+      z-index: 80;
+    }
+
     #seat-modal {
       top: var(--seat-viewport-top, 0px);
       bottom: auto;
@@ -384,6 +448,11 @@
     .floor-plan-table-button:focus-visible {
       outline: 3px solid #80664f;
       outline-offset: 2px;
+    }
+
+    .floor-plan-table-button[aria-current="true"] {
+      min-width: 44px;
+      min-height: 44px;
     }
 
     @media (hover: hover) {
@@ -624,7 +693,7 @@
       <div id="address-card-wrapper" class="mt-4 mb-0 flex justify-center px-2 md:px-8">
         <div class="flex w-full max-w-[420px] items-center justify-between gap-4 rounded-[24px] border border-themeBrown/40 bg-white/15 px-4 py-3 shadow-sm backdrop-blur-[1px]">
           <p class="text-left text-sm md:text-[18px] font-semibold text-themeBrownDark leading-relaxed tracking-wide">
-            宴宾楼 Restoran Yin Phun Low<br>
+            金宝宴宾楼 Restoran Yin Phun Low<br>
             No 116-119,<br>
             Jalan Terminal Kampar 1/F,<br>
             31900 Kampar, Perak, Malaysia.
@@ -1041,8 +1110,8 @@
 
 
   <!-- 2. FLOOR PLAN MODAL -->
-  <div id="floor-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden"
-    style="z-index:99999" role="dialog" aria-modal="true" aria-labelledby="floor-plan-title">
+  <div id="floor-modal" class="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4 hidden"
+    role="dialog" aria-modal="true" aria-labelledby="floor-plan-title">
     <div
       class="bg-[#fbf6e9] border border-themeGold/80 rounded-[32px] w-full max-w-[440px] max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden">
 
@@ -1093,26 +1162,37 @@
     </div>
   </div>
 
-  <div id="floor-guests-modal" class="modal-backdrop fixed inset-0 flex items-center justify-center p-4 hidden"
-    style="z-index:100000" role="dialog" aria-modal="true" aria-labelledby="floor-guests-title">
+  <div id="floor-guests-modal" class="modal-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 hidden"
+    role="dialog" aria-modal="true" aria-labelledby="floor-guests-title">
     <div class="bg-[#fbf6e9] border border-themeGold/80 rounded-3xl w-full max-w-xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden shadow-2xl">
-      <div class="flex shrink-0 items-center justify-between gap-3 p-5 border-b border-themeBrown/15">
-        <div>
-          <h3 id="floor-guests-title" class="font-bold text-lg text-themeBrownDark">Table Guests / 同桌宾客</h3>
-          <p class="text-xs text-themeBrownMuted">Guests at this table / 本桌宾客</p>
+      <div class="flex shrink-0 items-center justify-between gap-3 p-5 max-[390px]:gap-2 max-[390px]:px-3 max-[350px]:px-2 border-b border-themeBrown/15">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 max-[390px]:gap-x-2">
+          <div>
+            <h3 id="floor-guests-title" class="font-bold text-lg max-[370px]:text-base text-themeBrownDark">Table Guests / 同桌宾客</h3>
+            <p class="text-xs max-[370px]:text-[11px] max-[350px]:text-[10px] text-themeBrownMuted">Guests at this table / 本桌宾客</p>
+          </div>
+          <span data-guest-admin hidden aria-live="polite" aria-atomic="true" title="Total guests / Table capacity · 总人数 / 桌位容量"
+            class="rounded-full border border-themeGold bg-themeGoldLight px-2 py-1.5 text-xs sm:px-3 sm:text-sm font-bold text-themeBrownDark tabular-nums whitespace-nowrap">
+            <span id="floor-guests-total"></span><span class="hidden sm:inline"> Pax</span>
+            <span class="hidden sm:inline ml-2 pl-3 border-l border-themeBrown/30 text-xs font-medium text-themeBrownMuted">Capacity / 容量</span>
+            <span class="sm:hidden">/</span>
+            <span id="floor-guests-capacity"></span><span class="sm:hidden"> Pax</span>
+          </span>
         </div>
         <button id="btn-close-floor-guests" type="button" aria-label="Close guest list / 关闭宾客名单"
           class="w-10 h-10 shrink-0 rounded-full bg-themeBrown/10 text-themeBrownDark hover:bg-themeBrown/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-themeBrown">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
-      <div id="floor-guests-scroll" class="min-h-0 overflow-y-auto" tabindex="0" role="region" aria-label="Table guest list / 本桌宾客名单">
+      <div id="floor-guests-scroll" class="min-h-0 overflow-auto overscroll-contain" tabindex="0" role="region" aria-label="Table guest list / 本桌宾客名单">
         <table class="w-full table-fixed text-left text-sm">
           <thead class="sticky top-0 bg-[#f5e9c9] text-themeBrownDark">
             <tr>
               <th scope="col" class="w-2/5 p-3">Name / 姓名</th>
               <th scope="col" class="w-16 p-3 text-center">Pax / 人数</th>
               <th scope="col" class="p-3">Relation / 关系</th>
+              <th scope="col" class="w-36 p-3 text-center" data-guest-admin hidden>Status / 签到状态</th>
+              <th scope="col" class="w-28 p-3 text-center" data-guest-admin hidden>Action / 操作</th>
             </tr>
           </thead>
           <tbody id="floor-guests-body" class="divide-y divide-themeBrown/10"></tbody>
@@ -1800,7 +1880,8 @@
     </div>
 
     <!-- Check-In Welcome Modal -->
-    <div id="checkin-modal" class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 hidden">
+    <div id="checkin-modal" class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 hidden"
+      role="dialog" aria-modal="true" aria-label="Check-in QR code / 签到二维码">
       <div
         class="bg-white rounded-[28px] w-full max-w-[420px] p-6 shadow-2xl relative text-center space-y-5 animate-in fade-in zoom-in duration-200">
         <div id="checkin-welcome-header" class="text-center">
@@ -1812,7 +1893,7 @@
           class="mx-auto w-56 h-56 bg-[#f8f5ee] rounded-3xl overflow-hidden border border-themeBrown/10 shadow-sm flex items-center justify-center">
           <img id="checkin-qr-img" src="qr.png" alt="QR Code" class="w-full h-full object-contain" />
         </div>
-        <p id="checkin-qr-note" class="text-xs text-themeBrownMuted">Scan this QR code to complete the check-in process.
+        <p id="checkin-qr-note" aria-live="polite" class="text-xs text-themeBrownMuted">Scan this QR code to complete the check-in process.
         </p>
         <button id="btn-close-checkin"
           class="w-full bg-[#967b5f] hover:bg-[#bd9e7f] text-white text-xs font-bold py-3 rounded-xl transition">
@@ -2488,7 +2569,7 @@
 
         static normalizeTable(table) {
           const number = Number(String(table ?? '').trim());
-          return Object.hasOwn(FloorPlanViewer.tablePositions, number) ? number : null;
+          return Object.prototype.hasOwnProperty.call(FloorPlanViewer.tablePositions, number) ? number : null;
         }
 
         constructor(onTableSelect) {
@@ -2514,7 +2595,7 @@
             button.title = `Table ${table} / 第 ${table} 桌`;
             button.addEventListener('click', event => {
               // Pointer taps are handled after the gesture ends; keyboard clicks have no pointer gesture.
-              if (event.detail === 0 && this.selectedTable === null) this.onTableSelect(Number(table), button);
+              if (event.detail === 0) this.onTableSelect(Number(table), button);
             });
             return button;
           });
@@ -2539,7 +2620,7 @@
             (tableButton || this.viewport).focus({ preventScroll: true });
             const point = this._point(event);
             this.pointers.set(event.pointerId, point);
-            this.tapCandidate = this.pointers.size === 1 && tableButton && this.selectedTable === null
+            this.tapCandidate = this.pointers.size === 1 && tableButton
               ? { pointerId: event.pointerId, point, button: tableButton, table: Number(tableButton.dataset.table) }
               : null;
             this.viewport.setPointerCapture(event.pointerId);
@@ -2574,7 +2655,7 @@
             this._startGesture();
             this._render();
             const point = this._point(event);
-            if (event.type === 'pointerup' && tap?.pointerId === event.pointerId && this.selectedTable === null &&
+            if (event.type === 'pointerup' && tap?.pointerId === event.pointerId &&
               Math.hypot(point.x - tap.point.x, point.y - tap.point.y) <= 8) this.onTableSelect(tap.table, tap.button);
           };
           ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => this.viewport.addEventListener(type, endGesture));
@@ -2618,11 +2699,21 @@
           } : null;
         }
 
-        setTable(table) {
+        setTable(table, canManage) {
           this.selectedTable = FloorPlanViewer.normalizeTable(table);
-          this.highlight.hidden = this.selectedTable === null;
-          this.tableTargets.hidden = this.selectedTable !== null;
-          document.getElementById('floor-plan-table-help').hidden = this.selectedTable !== null;
+          const highlighted = this.selectedTable !== null;
+          this.highlight.hidden = !highlighted;
+          this.tableTargets.hidden = highlighted && !canManage;
+          this.tableButtons.forEach(button => {
+            const current = Number(button.dataset.table) === this.selectedTable;
+            button.hidden = highlighted && !current;
+            button.setAttribute('aria-current', String(current));
+          });
+          const help = document.getElementById('floor-plan-table-help');
+          help.hidden = this.tableTargets.hidden;
+          help.textContent = highlighted
+            ? 'Tap the highlighted table for guests. / 点击圈出的桌号查看宾客。'
+            : 'Tap a table for guests. / 点击桌号查看宾客。';
           document.getElementById('floor-plan-caption').textContent = this.selectedTable === null
             ? '婚宴桌子分布位置'
             : `Table ${this.selectedTable} highlighted / 已圈出第 ${this.selectedTable} 桌`;
@@ -2680,7 +2771,10 @@
           this.image.style.transform = `translate(-50%, -50%) translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
           if (this.selectedTable !== null) {
             this._positionTableElement(this.highlight, this.selectedTable, 0.096);
-          } else this.tableButtons.forEach(button => this._positionTableElement(button, button.dataset.table, 0.08));
+          }
+          this.tableButtons.forEach(button => {
+            if (!button.hidden) this._positionTableElement(button, button.dataset.table, this.selectedTable === null ? 0.08 : 0.096);
+          });
           this.viewport.classList.toggle('is-dragging', this.pointers.size > 0);
           document.getElementById('floor-plan-zoom').textContent = `${Math.round(this.scale * 100)}%`;
           document.getElementById('btn-floor-zoom-out').disabled = this.scale <= 1;
@@ -2709,6 +2803,7 @@
           this.guestTableSort = { column: null, direction: 'asc' };
           this.capacityTableSort = { column: null, direction: 'asc' };
           this.floorGuestsTable = null;
+          this.checkInGuestId = null;
         }
 
         init() {
@@ -2794,10 +2889,10 @@
           this._restoreNavigationStack(initialStack);
         }
 
-        _pushNavigationEntry(id) {
+        _pushNavigationEntry(id, editGuestId = null) {
           if (this.isRestoringNavigation) return;
           this.navigationStack.push(id);
-          history.pushState({ ...history.state, weddingNavigation: [...this.navigationStack] }, '');
+          history.pushState({ ...history.state, weddingNavigation: [...this.navigationStack], editGuestId }, '');
         }
 
         _navigateBackToDepth(depth) {
@@ -2823,7 +2918,8 @@
             for (const id of this.navigationStack.slice(sharedDepth).reverse()) {
               if (id === 'mgmt-add-page') {
                 this.clearSingleAddForm();
-                this.showMgmtListView();
+                if (this.navigationStack.includes('management-modal')) this.showMgmtListView();
+                else this.closeModal('management-modal');
               } else if (id === 'mgmt-wishes-page') {
                 this.showMgmtListView();
               } else {
@@ -2831,11 +2927,15 @@
               }
             }
             for (const id of nextStack.slice(sharedDepth)) {
-              if (id === 'mgmt-add-page') this.showMgmtAddView();
+              if (id === 'mgmt-add-page' && history.state?.editGuestId) window.app.handleEditGuest(history.state.editGuestId);
+              else if (id === 'mgmt-add-page') this.showMgmtAddView();
               else if (id === 'mgmt-wishes-page') this.showMgmtWishesView();
               else this.openModal(id);
             }
             this.navigationStack = [...nextStack];
+            if (nextStack[nextStack.length - 1] === 'floor-guests-modal') {
+              document.getElementById('btn-close-floor-guests').focus({ preventScroll: true });
+            }
           } finally {
             this.isRestoringNavigation = false;
             this.restoringNavigationStack = null;
@@ -2868,7 +2968,7 @@
           }
         }
 
-        openModal(id) {
+        openModal(id, recordNavigation = true) {
           if (UIManager.adminNavigation.has(id) && !this.auth.isAuthenticated) return;
           if (this.pendingNavigationDepth !== null && !this.isRestoringNavigation) return;
           const m = document.getElementById(id);
@@ -2890,7 +2990,7 @@
             }
             if (id === 'floor-guests-modal' && wasHidden) {
               this.renderFloorTableGuests();
-              document.getElementById('floor-guests-scroll').scrollTop = 0;
+              document.getElementById('floor-guests-scroll').scrollTo(0, 0);
               document.getElementById('btn-close-floor-guests').focus({ preventScroll: true });
             }
             if (id === 'share-modal' && wasHidden) window.shareUploader.open();
@@ -2902,7 +3002,9 @@
               document.getElementById('admin-settings-btn').setAttribute('aria-expanded', 'false');
             }
             this._syncModalScrollLock();
-            if (wasHidden) this._pushNavigationEntry(id);
+            if (wasHidden && recordNavigation) this._pushNavigationEntry(id);
+            if (id === 'confirm-modal') document.getElementById('btn-cancel-confirm').focus();
+            if (id === 'checkin-modal') document.getElementById('btn-close-checkin').focus();
             if (id === 'admin-settings-modal') {
               document.getElementById('admin-settings-btn').setAttribute('aria-expanded', 'true');
               document.getElementById('btn-open-tab-control').focus({ preventScroll: true });
@@ -2917,7 +3019,7 @@
         openFloorPlan(table = null, trigger = document.activeElement) {
           if (this.pendingNavigationDepth !== null && !this.isRestoringNavigation) return;
           this.floorPlanReturnFocus = trigger;
-          this.floorPlanViewer.setTable(table);
+          this.floorPlanViewer.setTable(table, this.auth.isAuthenticated);
           this.openModal('floor-modal');
         }
 
@@ -2928,7 +3030,9 @@
 
         openFloorTableGuests(table, trigger) {
           const number = FloorPlanViewer.normalizeTable(table);
-          if (number === null || this.floorPlanViewer.selectedTable !== null || this.pendingNavigationDepth !== null ||
+          const highlighted = this.floorPlanViewer.selectedTable;
+          if (highlighted !== null && (!this.auth.isAuthenticated || number !== highlighted)) return;
+          if (number === null || this.pendingNavigationDepth !== null ||
             document.getElementById('floor-modal').classList.contains('hidden')) return;
           this.floorGuestsTable = number;
           this.floorGuestsReturnFocus = trigger;
@@ -2936,18 +3040,28 @@
         }
 
         renderFloorTableGuests() {
-          if (this.floorGuestsTable === null || document.getElementById('floor-guests-modal').classList.contains('hidden')) return;
+          const modal = document.getElementById('floor-guests-modal');
+          if (this.floorGuestsTable === null || modal.classList.contains('hidden')) return;
+          const canManage = this.auth.isAuthenticated;
+          modal.classList.toggle('can-manage', canManage);
+          modal.querySelectorAll('[data-guest-admin]').forEach(element => element.hidden = !canManage);
           const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
           const guests = this.db.guests.filter(guest => FloorPlanViewer.normalizeTable(guest.table) === this.floorGuestsTable)
             .sort((a, b) => collator.compare(String(a.name ?? '').trim(), String(b.name ?? '').trim()));
+          const guestPax = guest => parseInt(guest.attendCount, 10) || 1;
           document.getElementById('floor-guests-title').textContent = `Table ${this.floorGuestsTable} / 第 ${this.floorGuestsTable} 桌`;
+          document.getElementById('floor-guests-total').textContent = canManage
+            ? guests.reduce((sum, guest) => sum + guestPax(guest), 0) : '';
+          document.getElementById('floor-guests-capacity').textContent = canManage
+            ? this.seating.getTableCapacity(this.floorGuestsTable) : '';
           document.getElementById('floor-guests-body').innerHTML = guests.length ? guests.map(guest => `
             <tr>
               <td class="p-3 break-words font-semibold text-themeBrownDark">${this.escapeHtml(guest.name || 'Guest / 宾客')}</td>
-              <td class="p-3 text-center align-top">${parseInt(guest.attendCount, 10) || 1}</td>
+              <td class="p-3 text-center">${guestPax(guest)}</td>
               <td class="p-3 break-words text-themeBrownMuted">${this.escapeHtml(guest.relation || 'Guest / 宾客')}</td>
+              ${canManage ? this.renderGuestControls(guest) : ''}
             </tr>
-          `).join('') : '<tr><td colspan="3" class="p-5 text-center text-themeBrownMuted">No guests assigned to this table yet.<br>本桌暂未安排宾客。</td></tr>';
+          `).join('') : `<tr><td colspan="${canManage ? 5 : 3}" class="p-5 text-center text-themeBrownMuted">No guests assigned to this table yet.<br>本桌暂未安排宾客。</td></tr>`;
         }
 
         openSettingsSection(id) {
@@ -3038,6 +3152,7 @@
           }
 
           if (id === 'checkin-modal') {
+            this.checkInGuestId = null;
             const header = document.getElementById('checkin-welcome-header');
             const note = document.getElementById('checkin-qr-note');
             const guestNameElem = document.getElementById('checkin-guest-name');
@@ -3067,7 +3182,8 @@
               (this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) this.openModal('admin-settings-modal');
             this._syncModalScrollLock();
             const activeElement = document.activeElement;
-            if (activeElement?.matches('.glass-btn:not(:focus-visible)')) activeElement.blur();
+            if (activeElement?.classList.contains('glass-btn') &&
+              (!CSS.supports('selector(:focus-visible)') || !activeElement.matches(':focus-visible'))) activeElement.blur();
             if (id === 'admin-settings-modal') {
               const trigger = document.getElementById('admin-settings-btn');
               trigger.setAttribute('aria-expanded', 'false');
@@ -3087,18 +3203,31 @@
           }
         }
 
-        showCheckInWelcome(guest) {
+        setCheckInSaving(saving) {
+          document.getElementById('checkin-qr-note').textContent = saving
+            ? 'Saving check-in… / 正在保存签到…'
+            : 'Scan this QR code to complete the check-in process.';
+        }
+
+        showCheckInWelcome(guest, saving = false) {
+          this.checkInGuestId = guest.id;
           const guestNameElem = document.getElementById('checkin-guest-name');
           const tableNoElem = document.getElementById('checkin-table-no');
           const qrImgElem = document.getElementById('checkin-qr-img');
           const header = document.getElementById('checkin-welcome-header');
-          const note = document.getElementById('checkin-qr-note');
           if (header) header.style.display = '';
-          if (note) note.innerText = 'Scan this QR code to complete the check-in process.';
+          this.setCheckInSaving(saving);
           if (guestNameElem) guestNameElem.innerText = guest.name || 'Guest';
           if (tableNoElem) tableNoElem.innerText = guest.table || '-';
           if (qrImgElem) qrImgElem.src = 'qr.png';
-          this.openModal('checkin-modal');
+          // Reuse the confirmation's history entry so the QR never waits for a Back event.
+          if (this.navigationStack[this.navigationStack.length - 1] === 'confirm-modal') {
+            const nextStack = [...this.navigationStack.slice(0, -1), 'checkin-modal'];
+            this._restoreNavigationStack(nextStack);
+            history.replaceState({ ...history.state, weddingNavigation: nextStack }, '');
+          } else {
+            this.openModal('checkin-modal');
+          }
         }
 
         openCheckinForFloor() {
@@ -3138,8 +3267,12 @@
         }
 
         // Transition to Management Add/Import View page
-        showMgmtAddView() {
-          if (this.pendingNavigationDepth !== null && !this.isRestoringNavigation) return;
+        showMgmtAddView(editGuestId = null) {
+          if (!this.auth.isAuthenticated || (this.pendingNavigationDepth !== null && !this.isRestoringNavigation)) return;
+          // From the floor plan, Back should return directly to the table, skipping the management list.
+          if (document.getElementById('management-modal').classList.contains('hidden')) {
+            this.openModal('management-modal', false);
+          }
           const listPage = document.getElementById('mgmt-list-page');
           const addPage = document.getElementById('mgmt-add-page');
           if (listPage && addPage) {
@@ -3157,7 +3290,8 @@
             if (headerLabel) headerLabel.innerText = 'New Entry Hub / 新建入口中心';
             const singleTitle = document.getElementById('single-add-title');
             if (singleTitle) singleTitle.innerHTML = '<i class="fa-solid fa-user-plus text-sm"></i> SINGLE ADD / 手动新增宾客';
-            if (wasHidden) this._pushNavigationEntry('mgmt-add-page');
+            if (wasHidden) this._pushNavigationEntry('mgmt-add-page', editGuestId);
+            document.getElementById('btn-back-to-list').focus({ preventScroll: true });
           }
         }
 
@@ -3226,8 +3360,9 @@
           const actBtn = document.getElementById('confirm-act-btn');
           actBtn.innerText = confirmLabel;
           actBtn.onclick = () => {
+            if (this.pendingNavigationDepth !== null) return;
             onConfirmCallback();
-            this.closeModal('confirm-modal');
+            if (this.navigationStack.includes('confirm-modal')) this.closeModal('confirm-modal');
           };
           this.openModal('confirm-modal');
         }
@@ -3401,6 +3536,28 @@
           return filtered;
         }
 
+        renderGuestControls(guest) {
+          const id = this.escapeHtml(guest.id);
+          const isChecked = guest.checkedIn === true;
+          return `
+            <td class="p-3 text-xs text-center whitespace-nowrap" data-guest-id="${id}">
+              <button type="button" data-guest-action="check-in" class="px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition duration-200 ${isChecked
+                ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300'
+                : 'bg-[#80664f] text-white hover:bg-[#6c543f] border border-[#6c543f]'
+              }">
+                ${isChecked ? '<i class="fa-solid fa-square-check mr-1 text-green-700"></i> Checked / 已到' : 'Check-In / 未到'}
+              </button>
+            </td>
+            <td class="p-3 text-center whitespace-nowrap" data-guest-id="${id}">
+              <button type="button" data-guest-action="edit" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition" title="Edit Guest">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button type="button" data-guest-action="delete" class="text-red-500 hover:text-red-700 p-1 text-sm transition" title="Delete Guest">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>`;
+        }
+
         renderAdminPanel(filterVal = '', showCheckedIn = true, showPending = true, relationFilter = '') {
           const tbody = document.getElementById('admin-guest-table-body');
           if (!tbody) return;
@@ -3439,33 +3596,15 @@
             `<tr><td colspan="6" class="text-center py-8 text-themeBrownMuted/50 italic">
                 No matching guests found in database / 无任何符合的宾客资料
               </td></tr>` :
-            filtered.map(g => {
-              const isChecked = g.checkedIn === true;
-              return `
+            filtered.map(g => `
               <tr ${this.getFloorPlanRowAttributes(g.table)} class="hover:bg-themeGoldLight/30 transition border-b border-themeBrown/5">
-                <td class="p-3 font-semibold text-themeBrownDark">${g.name || ''}</td>
-                <td class="p-3 font-medium text-[#7a6655]">${g.attendCount || 1} Pax</td>
-              <td class="p-3 text-[#7a6655]">${g.relation || '-'}</td>
-                <td class="p-3 text-themeBrown font-bold">${g.table || '-'}</td>
-                <td class="p-3 text-center">
-                <button type="button" onclick="window.app.handleCheckInButtonClicked('${g.id}', ${isChecked})" class="px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition duration-200 ${isChecked
-                  ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300'
-                  : 'bg-[#80664f] text-white hover:bg-[#6c543f] border border-[#6c543f]'
-                }">
-                  ${isChecked ? '<i class="fa-solid fa-square-check mr-1 text-green-700"></i> Checked / 已到' : 'Check-In / 未到'}
-                </button>
-              </td>
-                <td class="p-3 text-center">
-                <button onclick="window.app.handleEditGuest('${g.id}')" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition" title="Edit Guest">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </button>
-                <button onclick="window.app.handleDeletePrompt('${g.id}', '${g.name || 'Guest'}')" class="text-red-500 hover:text-red-700 p-1 text-sm transition" title="Delete Guest">
-                  <i class="fa-solid fa-trash-can"></i>
-                </button>
-              </td>
+                <td class="p-3 font-semibold text-themeBrownDark">${this.escapeHtml(g.name || '')}</td>
+                <td class="p-3 font-medium text-[#7a6655]">${this.escapeHtml(g.attendCount || 1)} Pax</td>
+                <td class="p-3 text-[#7a6655]">${this.escapeHtml(g.relation || '-')}</td>
+                <td class="p-3 text-themeBrown font-bold">${this.escapeHtml(g.table || '-')}</td>
+                ${this.renderGuestControls(g)}
               </tr>
-            `;
-            }).join('');
+            `).join('');
         }
 
         downloadGuestListExcel() {
@@ -3790,6 +3929,7 @@
           this.auth = new AuthController();
           this.seating = new SeatingManager(this.db);
           this.ui = new UIManager(this.seating, this.db, this.auth);
+          this.pendingCheckIns = new Set();
         }
 
         run() {
@@ -3830,6 +3970,9 @@
         }
 
         _onAuthStateChange(isAuthenticated) {
+          const viewer = this.ui.floorPlanViewer;
+          if (viewer.selectedTable !== null) viewer.setTable(viewer.selectedTable, isAuthenticated);
+          this.ui.renderFloorTableGuests();
           const settings = document.getElementById('admin-settings-btn');
           settings.classList.toggle('hidden', !isAuthenticated);
           if (!isAuthenticated) {
@@ -3919,11 +4062,12 @@
               this.ui.closeModal('floor-guests-modal');
             } else if (event.key === 'Tab') {
               const close = document.getElementById('btn-close-floor-guests');
-              const scroll = document.getElementById('floor-guests-scroll');
+              const last = event.currentTarget.querySelector('#floor-guests-body tr:last-child td:last-child button:last-child') ||
+                document.getElementById('floor-guests-scroll');
               if (event.shiftKey && document.activeElement === close) {
                 event.preventDefault();
-                scroll.focus();
-              } else if (!event.shiftKey && document.activeElement === scroll) {
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
                 event.preventDefault();
                 close.focus();
               }
@@ -3937,7 +4081,10 @@
           });
           document.getElementById('btn-back-menu').addEventListener('click', () => this.ui.closeModal('menu-modal'));
           document.getElementById('btn-back-share').addEventListener('click', () => this.ui.closeModal('share-modal'));
-          document.getElementById('btn-back-management').addEventListener('click', () => this.ui.closeModal('management-modal'));
+          document.getElementById('btn-back-management').addEventListener('click', () => {
+            if (this.ui.navigationStack.includes('floor-guests-modal')) this.ui.showMgmtListView();
+            else this.ui.closeModal('management-modal');
+          });
           document.getElementById('btn-cancel-auth').addEventListener('click', () => this.ui.closeModal('auth-modal'));
           document.getElementById('btn-cancel-logout').addEventListener('click', () => this.ui.closeModal('logout-modal'));
           document.getElementById('btn-cancel-confirm').addEventListener('click', () => this.ui.closeModal('confirm-modal'));
@@ -3957,6 +4104,21 @@
           document.getElementById('btn-clear-db').addEventListener('click', () => this.handleClearDbPrompt());
           document.getElementById('btn-print-guest-list').addEventListener('click', () => this.ui.printGuestList());
           document.getElementById('btn-download-guest-list').addEventListener('click', () => this.ui.downloadGuestListExcel());
+
+          const handleGuestAction = event => {
+            const button = event.target.closest('button[data-guest-action]');
+            if (!button || !this.auth.isAuthenticated) return;
+            const id = button.closest('[data-guest-id]').dataset.guestId;
+            const guest = this.db.guests.find(g => g.id === id);
+            if (!guest) return NotificationSystem.show('Guest not found / 未找到宾客');
+            switch (button.dataset.guestAction) {
+              case 'check-in': this.handleCheckInButtonClicked(guest); break;
+              case 'edit': this.handleEditGuest(id); break;
+              case 'delete': this.handleDeletePrompt(id, guest.name || 'Guest'); break;
+            }
+          };
+          document.getElementById('admin-guest-table-body').addEventListener('click', handleGuestAction);
+          document.getElementById('floor-guests-body').addEventListener('click', handleGuestAction);
 
           // Live filtration and search
           const openTableFromRow = event => {
@@ -4120,24 +4282,18 @@
             .catch(err => NotificationSystem.show(`Sync failed: ${err.message}`));
         }
 
-        // New entry point for check-in button clicks. Prevent direct uncheck: require edit flow to uncheck.
-        handleCheckInButtonClicked(id, currentStatus) {
-          if (currentStatus) {
-            // Already checked — prevent undo directly. Prompt user to edit to allow reset.
-            NotificationSystem.show('To undo a checked-in guest, click Edit and uncheck the status there.\n若要取消已签到，请先点击编辑并在编辑界面取消勾选。');
-            return;
-          }
-
-          const guest = this.db.guests.find(g => g.id === id);
-          if (!guest) {
-            NotificationSystem.show('Guest not found / 未找到宾客');
+        // Reopen the QR without changing attendance. Undo still requires editing.
+        handleCheckInButtonClicked(guest) {
+          const saving = this.pendingCheckIns.has(guest.id);
+          if (guest.checkedIn || saving) {
+            this.ui.showCheckInWelcome(guest, saving);
             return;
           }
 
           this.ui.showConfirmation(
             `Confirm check-in ${guest.name}?`,
-            `确认签到 ${guest.name}?`,
-            () => this.handlePerformCheckIn(id),
+            `确认签到 ${this.ui.escapeHtml(guest.name)}?`,
+            () => this.handlePerformCheckIn(guest),
             'Check-In / 签到'
           );
         }
@@ -4145,7 +4301,7 @@
         handleDeletePrompt(id, name) {
           this.ui.showConfirmation(
             "Delete Guest?",
-            `Are you sure you want to delete <strong>${name}</strong>? This action is permanent.`,
+            `Are you sure you want to delete <strong>${this.ui.escapeHtml(name)}</strong>? This action is permanent.`,
             () => {
               this.db.deleteGuest(id)
                 .then(() => NotificationSystem.show("Guest deleted / 宾客资料已删除 🗑️"))
@@ -4155,16 +4311,19 @@
           );
         }
 
-        handlePerformCheckIn(id) {
-          this.db.updateCheckIn(id, true)
-            .then(() => {
-              const guest = this.db.guests.find(g => g.id === id);
-              if (guest) {
-                this.ui.showCheckInWelcome(guest);
-              }
-              NotificationSystem.show("Guest Checked-In! / 宾客签到成功 🥂");
-            })
-            .catch(err => NotificationSystem.show(`Sync failed: ${err.message}`));
+        async handlePerformCheckIn(guest) {
+          this.pendingCheckIns.add(guest.id);
+          this.ui.showCheckInWelcome(guest, true);
+          try {
+            await this.db.updateCheckIn(guest.id, true);
+            if (this.ui.checkInGuestId === guest.id) this.ui.setCheckInSaving(false);
+            NotificationSystem.show("Guest Checked-In! / 宾客签到成功 🥂");
+          } catch (err) {
+            if (this.ui.checkInGuestId === guest.id) this.ui.closeModal('checkin-modal');
+            NotificationSystem.show(`Sync failed: ${err.message}`);
+          } finally {
+            this.pendingCheckIns.delete(guest.id);
+          }
         }
 
         handleEditGuest(id) {
@@ -4192,8 +4351,7 @@
           }
 
           // Switch to add/edit view inside management and open panel
-          this.ui.openModal('management-modal');
-          this.ui.showMgmtAddView();
+          this.ui.showMgmtAddView(id);
 
           // Hide Batch Import panel and change labels for edit mode
           const batchPanel = document.getElementById('batch-import-panel');
