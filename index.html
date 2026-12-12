@@ -690,29 +690,39 @@
         </div>
       </div>
 
-      <div id="address-card-wrapper" class="mt-4 mb-0 flex justify-center px-2 md:px-8">
-        <div class="flex w-full max-w-[420px] items-center justify-between gap-4 rounded-[24px] border border-themeBrown/40 bg-white/15 px-4 py-3 shadow-sm backdrop-blur-[1px]">
-          <p class="text-left text-sm md:text-[18px] font-semibold text-themeBrownDark leading-relaxed tracking-wide">
-            金宝宴宾楼 Restoran Yin Phun Low<br>
+      <div id="address-card-wrapper" class="mt-4 mb-0 flex justify-center -mx-2 sm:mx-0 sm:px-2 md:px-8">
+        <div class="flex w-full max-w-[472px] items-center justify-between gap-2 sm:gap-4 rounded-[24px] border border-themeBrown/40 bg-white/15 px-3 sm:px-4 py-3 shadow-sm backdrop-blur-[1px]">
+          <p class="text-left text-sm max-[350px]:text-[13px] md:text-[18px] font-semibold text-themeBrownDark leading-relaxed tracking-wide max-[350px]:tracking-normal">
+            金宝宴宾楼 <span class="inline-block">Restoran Yin Phun Low</span><br>
             No 116-119,<br>
             Jalan Terminal Kampar 1/F,<br>
-            31900 Kampar, Perak, Malaysia.
+            31900 Kampar, <span class="inline-block">Perak, Malaysia.</span>
           </p>
 
-          <div class="flex flex-col items-center justify-center gap-3 pt-1 shrink-0">
-            <a href="https://www.google.com/maps/search/?api=1&amp;query=Restoran%20Yin%20Phun%20Low%2C%20116-119%20Jalan%20Terminal%20Kampar%201%2C%2031900%20Kampar%2C%20Perak%2C%20Malaysia"
+          <div class="grid grid-cols-2 items-center gap-x-2 gap-y-3 shrink-0">
+            <a id="venue-google-maps" href="https://www.google.com/maps/search/?api=1&amp;query=Restoran%20Yin%20Phun%20Low%2C%20116-119%20Jalan%20Terminal%20Kampar%201%2C%2031900%20Kampar%2C%20Perak%2C%20Malaysia"
               aria-label="Open venue in Google Maps / 使用 Google Maps 打开地点"
               title="Open in Google Maps / 使用 Google Maps 打开"
               class="w-11 h-11 rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition-transform overflow-hidden bg-white/20">
               <img src="map.png" alt="Map" class="w-full h-full object-cover">
             </a>
+            <button type="button" data-share-venue="venue-google-maps"
+              aria-label="Share Google Maps link / 分享 Google Maps 链接" title="Share Google Maps link / 分享 Google Maps 链接"
+              class="w-11 h-11 rounded-full border border-themeBrown/30 bg-white/35 text-themeBrownDark shadow-sm hover:bg-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-themeBrown transition">
+              <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+            </button>
 
-            <a href="https://waze.com/ul?ll=4.318378%2C101.148055&amp;navigate=yes"
+            <a id="venue-waze" href="https://waze.com/ul?ll=4.318378%2C101.148055&amp;navigate=yes"
               aria-label="Navigate to venue in Waze / 使用 Waze 导航"
               title="Open in Waze / 使用 Waze 打开"
               class="w-11 h-11 rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition-transform overflow-hidden bg-white/20">
               <img src="waze.png" alt="Waze" class="w-full h-full object-cover">
             </a>
+            <button type="button" data-share-venue="venue-waze"
+              aria-label="Share Waze link / 分享 Waze 链接" title="Share Waze link / 分享 Waze 链接"
+              class="w-11 h-11 rounded-full border border-themeBrown/30 bg-white/35 text-themeBrownDark shadow-sm hover:bg-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-themeBrown transition">
+              <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -1906,7 +1916,7 @@
     <div id="custom-alert"
       class="fixed top-5 left-1/2 -translate-x-1/2 z-[200] max-w-[min(520px,calc(100vw-20px))] w-fit bg-themeBrownDark text-white font-medium text-[13px] px-2.5 py-1 rounded-lg shadow-lg flex items-center gap-1.5 transform -translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
       <i class="fa-solid fa-bell text-themeGold text-[11px]"></i>
-      <span id="alert-msg" class="leading-[1.2] break-words whitespace-normal">Notification</span>
+      <span id="alert-msg" role="status" class="leading-[1.2] break-words whitespace-normal">Notification</span>
     </div>
 
 
@@ -3991,6 +4001,35 @@
         }
 
         _bindDOMEvents() {
+          document.querySelectorAll('[data-share-venue]').forEach(button => {
+            const link = document.getElementById(button.dataset.shareVenue);
+            const icon = button.querySelector('i');
+            let resetIcon;
+            button.addEventListener('click', async () => {
+              const url = link.href;
+              try {
+                if (navigator.share && (!navigator.canShare || navigator.canShare({ url }))) {
+                  await navigator.share({ url });
+                  return;
+                }
+              } catch (error) {
+                // Dismissing the share sheet should leave the clipboard untouched.
+                if (error.name === 'AbortError') return;
+              }
+
+              try {
+                await navigator.clipboard.writeText(url);
+              } catch {
+                window.prompt('Copy this link to share / 复制链接以分享', url);
+                return;
+              }
+              NotificationSystem.show('Link copied. Paste to share. / 链接已复制，粘贴即可分享。');
+              icon.className = 'fa-solid fa-check text-green-700';
+              clearTimeout(resetIcon);
+              resetIcon = setTimeout(() => { icon.className = 'fa-solid fa-share-nodes'; }, 1800);
+            });
+          });
+
           // Modal toggling listeners
           document.getElementById('btn-open-schedule').addEventListener('click', () => this.ui.openModal('schedule-modal'));
           document.getElementById('btn-close-schedule').addEventListener('click', () => this.ui.closeModal('schedule-modal'));
