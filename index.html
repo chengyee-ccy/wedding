@@ -671,6 +671,15 @@
         </div>
       </div>
 
+      <button id="btn-open-film" type="button" aria-haspopup="dialog" aria-controls="film-modal" aria-expanded="false"
+        class="mt-4 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-white/60 bg-[#543a29]/90 py-2 pl-2.5 pr-4 text-[#fff9ec] shadow-md backdrop-blur-sm transition hover:bg-themeBrownDark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-themeBrownDark">
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-themeGoldLight text-themeBrownDark">
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M6 3.8a.8.8 0 0 1 1.2-.7l10 6.2a.8.8 0 0 1 0 1.4l-10 6.2a.8.8 0 0 1-1.2-.7Z"/></svg>
+        </span>
+        <span class="text-sm font-medium tracking-wide">Wedding Film <span lang="zh-Hans" class="ml-1">婚纱影片</span></span>
+        <span class="border-l border-white/30 pl-2.5 text-xs tabular-nums text-themeGoldLight">0:50</span>
+      </button>
+
       <p class="mt-5 text-sm md:text-md font-semibold text-themeBrownDark/90 uppercase tracking-widest font-sans">
         Welcome to Our Wedding
       </p>
@@ -945,6 +954,23 @@
       </form>
     </div>
   </div>
+
+  <!-- WEDDING FILM -->
+  <dialog id="film-modal" aria-labelledby="film-title"
+    class="modal-backdrop fixed inset-0 m-0 h-full w-full max-h-none max-w-none items-center justify-center p-3 hidden">
+    <div class="w-full max-w-[min(960px,calc((100dvh-6rem)*16/9))] overflow-hidden rounded-2xl bg-[#fbf6e9] shadow-2xl">
+      <div class="flex items-center justify-between gap-2 py-2 pl-5 pr-2 text-themeBrownDark">
+        <h2 id="film-title" class="font-serifTitle text-lg font-bold">Wedding Film <span lang="zh-Hans" class="ml-1 font-sans text-sm font-medium text-themeBrownMuted">婚纱影片</span></h2>
+        <button id="btn-close-film" type="button" aria-label="Close wedding film / 关闭婚纱影片"
+          class="flex h-10 w-10 items-center justify-center rounded-full text-2xl hover:bg-themeBrown/10 focus-visible:outline-themeBrown">&times;</button>
+      </div>
+      <video id="wedding-film" data-src="wedding-film.mp4" aria-labelledby="film-title" controls playsinline preload="none"
+        class="block aspect-video w-full bg-black object-contain"></video>
+      <p id="film-error" role="alert" hidden class="p-4 text-center text-sm text-themeBrownDark">
+        Unable to play the film. Please try again. / 影片暂时无法播放，请稍后再试。
+      </p>
+    </div>
+  </dialog>
 
   <!-- WEDDING SCHEDULE MODAL -->
   <div id="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title"
@@ -1790,6 +1816,15 @@
         <div class="space-y-4 text-left">
           <div class="rounded-2xl border border-themeBrown/15 bg-white/60 p-3">
             <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold text-themeBrownDark text-sm">Wedding Film / 婚纱影片</span>
+              <button type="button" class="tab-visibility-toggle inline-flex h-8 w-14 items-center rounded-full border p-1 transition-all duration-200" data-target="film" data-enabled="true" aria-label="Toggle Wedding Film / 显示或隐藏婚纱影片">
+                <span class="toggle-knob h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-themeBrown/15 bg-white/60 p-3">
+            <div class="flex items-center justify-between gap-3">
               <span class="font-semibold text-themeBrownDark text-sm">Venue Address</span>
               <button type="button" class="tab-visibility-toggle inline-flex h-8 w-14 items-center rounded-full border p-1 transition-all duration-200" data-target="address" data-enabled="true" aria-label="Toggle Venue Address" style="background-color: rgb(109, 223, 115); border-color: rgb(109, 223, 115); justify-content: flex-end; overflow: hidden;">
                 <span class="toggle-knob h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200"></span>
@@ -1947,6 +1982,7 @@
 
       const TAB_VISIBILITY_KEY = 'wedding-tab-visibility';
       const DEFAULT_TAB_VISIBILITY = {
+        film: true,
         address: true,
         ecard: true,
         seat: true,
@@ -1972,6 +2008,7 @@
       function applyTabVisibilityState() {
         const state = readTabVisibilityState();
         const mapping = {
+          film: document.getElementById('btn-open-film'),
           address: document.getElementById('address-card-wrapper'),
           ecard: document.getElementById('btn-open-invitation-card'),
           seat: document.getElementById('btn-open-seat'),
@@ -3004,6 +3041,14 @@
               document.getElementById('btn-close-floor-guests').focus({ preventScroll: true });
             }
             if (id === 'share-modal' && wasHidden) window.shareUploader.open();
+            if (id === 'film-modal' && wasHidden) {
+              m.showModal();
+              document.getElementById('btn-open-film').setAttribute('aria-expanded', 'true');
+              const video = document.getElementById('wedding-film');
+              video.src = video.dataset.src;
+              // Keep native controls available if the browser requires another tap.
+              if (!this.isRestoringNavigation) video.play().catch(() => {});
+            }
             if (['management-modal', 'tab-control-modal'].includes(id) &&
               (this.restoringNavigationStack || this.navigationStack).includes('admin-settings-modal')) {
               const settings = document.getElementById('admin-settings-modal');
@@ -3084,6 +3129,16 @@
         }
 
         resetModalState(id) {
+          if (id === 'film-modal') {
+            const video = document.getElementById('wedding-film');
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            document.getElementById('film-error').hidden = true;
+            document.getElementById('film-modal').close();
+            document.getElementById('btn-open-film').setAttribute('aria-expanded', 'false');
+          }
+
           if (id === 'seat-modal') {
             document.getElementById('seat-scroll').scrollTop = 0;
             ['seat-search', 'seat-table-search'].forEach((inputId) => {
@@ -4031,6 +4086,15 @@
           });
 
           // Modal toggling listeners
+          document.getElementById('btn-open-film').addEventListener('click', () => this.ui.openModal('film-modal'));
+          document.getElementById('btn-close-film').addEventListener('click', () => this.ui.closeModal('film-modal'));
+          document.getElementById('film-modal').addEventListener('cancel', event => {
+            event.preventDefault();
+            this.ui.closeModal('film-modal');
+          });
+          document.getElementById('wedding-film').addEventListener('error', () => {
+            document.getElementById('film-error').hidden = false;
+          });
           document.getElementById('btn-open-schedule').addEventListener('click', () => this.ui.openModal('schedule-modal'));
           document.getElementById('btn-close-schedule').addEventListener('click', () => this.ui.closeModal('schedule-modal'));
           document.getElementById('schedule-modal').addEventListener('keydown', (event) => {
