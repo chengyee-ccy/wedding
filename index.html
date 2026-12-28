@@ -1900,6 +1900,38 @@
       </div>
     </div>
 
+    <dialog id="guest-share-dialog" aria-labelledby="guest-share-title" aria-describedby="guest-share-help"
+      class="w-11/12 max-w-md rounded-2xl bg-[#fbf6e9] p-5 text-themeBrownDark shadow-xl backdrop:bg-black/50">
+      <form method="dialog" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h4 id="guest-share-title" class="min-w-0 break-words text-base font-bold"></h4>
+          <button class="h-9 w-9 shrink-0 rounded-full bg-themeBrown/10 hover:bg-themeBrown/20" aria-label="Close / 关闭">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <p id="guest-share-help" class="text-sm text-themeBrownMuted"></p>
+        <a id="guest-plan-download" class="text-sm font-bold" hidden>
+          <img class="my-2 max-h-[40vh] w-full rounded-xl bg-white object-contain" alt="">
+          <span class="block rounded-xl border border-themeBrown/30 p-2 text-center hover:bg-white/60">
+            <i class="fa-solid fa-download mr-1" aria-hidden="true"></i> Save seating plan / 保存座位图
+          </span>
+        </a>
+        <div class="flex flex-wrap gap-2 text-[13px] font-bold">
+          <button type="button" id="guest-share-copy" class="min-h-11 min-w-[8.75rem] flex-1 rounded-xl bg-[#80664f] p-2 text-white hover:bg-[#6c543f]"></button>
+          <button type="button" id="guest-share-send" class="min-h-11 min-w-[8.75rem] flex-1 rounded-xl bg-[#80664f] p-2 text-white hover:bg-[#6c543f]"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="guest-copy-dialog" aria-labelledby="guest-copy-label"
+      class="w-11/12 max-w-md rounded-2xl bg-[#fbf6e9] p-5 text-themeBrownDark shadow-xl backdrop:bg-black/50">
+      <form method="dialog" class="space-y-3">
+        <label id="guest-copy-label" for="guest-copy-text" class="block text-sm font-bold">Copy message manually / 请手动复制信息</label>
+        <textarea id="guest-copy-text" readonly rows="12" class="w-full rounded-xl border border-themeBrown/20 p-3 text-sm"></textarea>
+        <button class="w-full rounded-xl bg-[#80664f] py-2 text-sm font-bold text-white">Close / 关闭</button>
+      </form>
+    </dialog>
+
     <!-- CUSTOM CONFIRMATION DIALOG MODAL -->
     <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 hidden">
       <div
@@ -2614,14 +2646,56 @@
           19: [0.837, 0.615], 20: [0.713, 0.725], 21: [0.837, 0.723]
         };
 
+        static tableLabel(table) {
+          // Offline guest records can store labels such as "Table 11 / 第11桌".
+          return String(table ?? '').trim().replace(/^Table\s+(\d+)(?:\s*\/\s*第\s*\1\s*桌)?$/i, '$1');
+        }
+
         static normalizeTable(table) {
-          const number = Number(String(table ?? '').trim());
+          const number = Number(FloorPlanViewer.tableLabel(table));
           return Object.prototype.hasOwnProperty.call(FloorPlanViewer.tablePositions, number) ? number : null;
+        }
+
+        async createTableFile(table) {
+          if (this.tableFiles.has(table)) return this.tableFiles.get(table);
+          if (!this.image.complete || !this.image.naturalWidth) await this.image.decode();
+          const canvas = document.createElement('canvas');
+          const width = Math.min(this.image.naturalWidth, 1600);
+          canvas.width = width;
+          canvas.height = Math.round(width * this.image.naturalHeight / this.image.naturalWidth);
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(this.image, 0, 0, width, canvas.height);
+
+          // Draw in image coordinates, independent of the viewer's current table, zoom and pan.
+          const [x, y] = FloorPlanViewer.tablePositions[table];
+          ctx.translate(x * width, y * canvas.height);
+          ctx.scale(width, width);
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.068, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(217, 88, 35, 0.17)';
+          ctx.lineWidth = 0.022;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.044, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(249, 197, 66, 0.18)';
+          ctx.fill();
+          ctx.strokeStyle = '#d95823';
+          ctx.lineWidth = 0.009;
+          ctx.stroke();
+
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          canvas.width = 0;
+          if (!blob) throw new Error('Unable to export floor plan');
+          const file = new File([blob], `wedding-table-${table}.png`, { type: blob.type });
+          this.tableFiles.set(table, file);
+          return file;
         }
 
         constructor(onTableSelect) {
           this.viewport = document.getElementById('floor-plan-viewport');
           this.image = document.getElementById('zoom-map');
+          this.tableFiles = new Map();
           this.highlight = document.getElementById('floor-plan-table-highlight');
           this.tableTargets = document.getElementById('floor-plan-table-targets');
           this.onTableSelect = onTableSelect;
@@ -3601,7 +3675,7 @@
           return filtered;
         }
 
-        renderGuestControls(guest) {
+        renderGuestControls(guest, { showMessaging = false } = {}) {
           const id = this.escapeHtml(guest.id);
           const isChecked = guest.checkedIn === true;
           return `
@@ -3614,6 +3688,15 @@
               </button>
             </td>
             <td class="p-3 text-center whitespace-nowrap" data-guest-id="${id}">
+              ${showMessaging ? `
+              <button type="button" data-guest-action="copy" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition"
+                title="Copy wedding message / 复制婚礼信息" aria-label="Copy wedding message for ${this.escapeHtml(guest.name)} / 复制婚礼信息">
+                <i class="fa-solid fa-copy" aria-hidden="true"></i>
+              </button>
+              <button type="button" data-guest-action="share" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition"
+                title="Share message and seating plan / 分享婚礼信息和座位图" aria-label="Share message and seating plan for ${this.escapeHtml(guest.name)} / 分享婚礼信息和座位图">
+                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+              </button>` : ''}
               <button type="button" data-guest-action="edit" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition" title="Edit Guest">
                 <i class="fa-solid fa-pen-to-square"></i>
               </button>
@@ -3667,9 +3750,125 @@
                 <td class="p-3 font-medium text-[#7a6655]">${this.escapeHtml(g.attendCount || 1)} Pax</td>
                 <td class="p-3 text-[#7a6655]">${this.escapeHtml(g.relation || '-')}</td>
                 <td class="p-3 text-themeBrown font-bold">${this.escapeHtml(g.table || '-')}</td>
-                ${this.renderGuestControls(g)}
+                ${this.renderGuestControls(g, { showMessaging: true })}
               </tr>
             `).join('');
+        }
+
+        guestMessage(guest) {
+          const table = FloorPlanViewer.tableLabel(guest.table);
+          return [
+            `Hi, ${guest.name || 'Guest'} *(${guest.attendCount || 1}pax)*`,
+            '',
+            'Thanks for comming to our wedding🎉',
+            '感谢您出席我们的婚礼💞',
+            `Table No. 桌位号码： *${table || '-'}*`,
+            'Date 日期🗓️： 02/01/2027 （Sat 星期六）',
+            'Time 时间🕐： 6:00 pm',
+            'Location 地点📍：',
+            '金宝宴宾楼 Restoran Yin Phun Low',
+            'No 116-119,',
+            'Jalan Terminal Kampar 1/F,',
+            '31900 Kampar,Perak, Malaysia.',
+            'Google map: https://maps.app.goo.gl/CzNjKWy8rk1YiNZS8?g_st=ac',
+            `Waze: ${document.getElementById('venue-waze').href}`,
+            '',
+            'See you ~',
+            '路上平安，到时见😊'
+          ].join('\n');
+        }
+
+        async shareGuestMessage(guest, button) {
+          if (this.sharingGuest) return;
+          this.sharingGuest = true;
+          button.disabled = true;
+          const icon = button.querySelector('i');
+          icon.className = 'fa-solid fa-spinner fa-spin';
+          try {
+            const table = FloorPlanViewer.normalizeTable(guest.table);
+            const data = { text: this.guestMessage(guest) };
+            const file = table === null ? null : await this.floorPlanViewer.createTableFile(table).catch(() => null);
+            if (!this.auth.isAuthenticated) return;
+
+            try {
+              // Check files alone because a text-only browser may ignore the files field.
+              if (file && navigator.share && navigator.canShare?.({ files: [file] })) {
+                data.files = [file];
+                await navigator.share(data);
+                return;
+              }
+            } catch (error) {
+              if (error.name === 'AbortError') return;
+              // A second tap can open the share sheet if preparing the PNG took too long.
+            }
+            this.showGuestShareOptions(guest, data, file, table);
+          } finally {
+            icon.className = 'fa-solid fa-share-nodes';
+            button.disabled = false;
+            this.sharingGuest = false;
+          }
+        }
+
+        showGuestShareOptions(guest, data, file, table) {
+          const dialog = document.getElementById('guest-share-dialog');
+          const help = document.getElementById('guest-share-help');
+          const download = document.getElementById('guest-plan-download');
+          const preview = download.querySelector('img');
+          const copy = document.getElementById('guest-share-copy');
+          const send = document.getElementById('guest-share-send');
+          document.getElementById('guest-share-title').textContent =
+            `${guest.name} · Table ${FloorPlanViewer.tableLabel(guest.table) || '-'}`;
+          download.hidden = !file;
+          if (file) {
+            help.textContent = data.files
+              ? 'Tap to share the message and plan. / 点击分享信息和座位图。'
+              : 'Save the plan and attach it to your message. / 请保存座位图并附在信息中发送。';
+            download.href = URL.createObjectURL(file);
+            download.download = file.name;
+            preview.src = download.href;
+            preview.alt = `Table ${table} highlighted / 已圈出第 ${table} 桌`;
+          } else {
+            help.textContent = table === null
+              ? 'Table not on the plan. Only text is available. / 座位图中无此桌号，只能分享文字。'
+              : 'Seating plan unavailable. / 暂时无法生成座位图。';
+          }
+          copy.textContent = 'Copy text / 复制文字';
+          copy.onclick = () => this.copyGuestMessage(guest, copy);
+          send.hidden = !navigator.share;
+          send.textContent = data.files ? 'Share both / 一起分享' : 'Share text / 分享文字';
+          send.onclick = async () => {
+            try {
+              await navigator.share(data);
+              dialog.close();
+            } catch (error) {
+              if (error.name !== 'AbortError') {
+                help.textContent = 'Sharing unavailable. Please copy the message. / 无法分享，请复制信息。';
+              }
+            }
+          };
+          dialog.onclose = () => {
+            if (file) URL.revokeObjectURL(download.href);
+            preview.removeAttribute('src');
+            download.removeAttribute('href');
+            copy.onclick = send.onclick = dialog.onclose = null;
+          };
+          dialog.showModal();
+        }
+
+        async copyGuestMessage(guest, feedbackButton) {
+          const message = this.guestMessage(guest);
+          try {
+            await navigator.clipboard.writeText(message);
+          } catch {
+            const text = document.getElementById('guest-copy-text');
+            text.value = message;
+            document.getElementById('guest-copy-dialog').showModal();
+            text.select();
+            text.scrollTop = 0;
+            return;
+          }
+          if (feedbackButton) feedbackButton.textContent = 'Copied / 已复制';
+          else NotificationSystem.show('Wedding message copied / 已复制婚礼信息');
         }
 
         downloadGuestListExcel() {
@@ -4216,6 +4415,8 @@
             if (!guest) return NotificationSystem.show('Guest not found / 未找到宾客');
             switch (button.dataset.guestAction) {
               case 'check-in': this.handleCheckInButtonClicked(guest); break;
+              case 'copy': this.ui.copyGuestMessage(guest); break;
+              case 'share': this.ui.shareGuestMessage(guest, button); break;
               case 'edit': this.handleEditGuest(id); break;
               case 'delete': this.handleDeletePrompt(id, guest.name || 'Guest'); break;
             }
