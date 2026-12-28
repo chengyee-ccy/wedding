@@ -1566,6 +1566,12 @@
           <div id="admin-display-area"
             class="bg-white rounded-2xl border border-themeBrown/15 shadow-sm overflow-hidden">
             <div id="guest-table-container" class="overflow-x-auto">
+              <div class="sticky left-0 flex justify-end border-b border-themeBrown/10 px-3">
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-themeBrownDark">
+                  <input id="guest-share-image-only" type="checkbox" autocomplete="off" class="h-4 w-4 shrink-0 accent-themeBrown">
+                  Image only (Instagram) / 仅分享座位图
+                </label>
+              </div>
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr class="bg-[#edd185]/20 text-[#967b5f] font-bold border-b border-themeBrown/10">
@@ -3263,6 +3269,7 @@
             const pendingBox = document.getElementById('filter-pending');
             if (checkedBox) checkedBox.checked = true;
             if (pendingBox) pendingBox.checked = true;
+            document.getElementById('guest-share-image-only').checked = false;
 
             this.currentView = 'list';
             const toggleBtn = document.getElementById('btn-toggle-view');
@@ -3679,9 +3686,10 @@
           return filtered;
         }
 
-        renderGuestControls(guest, { showMessaging = false } = {}) {
+        renderGuestControls(guest, { showMessaging = false, imageOnly = false } = {}) {
           const id = this.escapeHtml(guest.id);
           const isChecked = guest.checkedIn === true;
+          const shareLabel = imageOnly ? 'Share image only / 仅分享座位图' : 'Share message and seating plan / 分享婚礼信息和座位图';
           return `
             <td class="p-3 text-xs text-center whitespace-nowrap" data-guest-id="${id}">
               <button type="button" data-guest-action="check-in" class="px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-themeBrown transition duration-200 ${isChecked
@@ -3697,8 +3705,8 @@
                 title="Copy wedding message / 复制婚礼信息" aria-label="Copy wedding message for ${this.escapeHtml(guest.name)} / 复制婚礼信息">
                 <i class="fa-solid fa-copy" aria-hidden="true"></i>
               </button>
-              <button type="button" data-guest-action="share" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition"
-                title="Share message and seating plan / 分享婚礼信息和座位图" aria-label="Share message and seating plan for ${this.escapeHtml(guest.name)} / 分享婚礼信息和座位图">
+              <button type="button" data-guest-action="share" class="${imageOnly ? 'text-pink-600 hover:text-pink-800' : 'text-themeBrownMuted hover:text-themeBrownDark'} p-1 mr-2 text-sm transition"
+                title="${shareLabel}" aria-label="${shareLabel} — ${this.escapeHtml(guest.name)}">
                 <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
               </button>` : ''}
               <button type="button" data-guest-action="edit" class="text-themeBrownMuted hover:text-themeBrownDark p-1 mr-2 text-sm transition" title="Edit Guest">
@@ -3714,6 +3722,7 @@
           const tbody = document.getElementById('admin-guest-table-body');
           if (!tbody) return;
           const tfoot = document.getElementById('admin-guest-table-footer');
+          const imageOnly = document.getElementById('guest-share-image-only').checked;
           const downloadWrapper = document.getElementById('download-guest-list-wrapper');
 
           const filtered = this.getFilteredAdminGuests(filterVal, showCheckedIn, showPending, relationFilter);
@@ -3754,19 +3763,20 @@
                 <td class="p-3 font-medium text-[#7a6655]">${this.escapeHtml(g.attendCount || 1)} Pax</td>
                 <td class="p-3 text-[#7a6655]">${this.escapeHtml(g.relation || '-')}</td>
                 <td class="p-3 text-themeBrown font-bold">${this.escapeHtml(g.table || '-')}</td>
-                ${this.renderGuestControls(g, { showMessaging: true })}
+                ${this.renderGuestControls(g, { showMessaging: true, imageOnly })}
               </tr>
             `).join('');
         }
 
-        guestMessage(guest) {
+        guestMessage(guest, { bold = false } = {}) {
+          const marker = bold ? '*' : '';
           const table = FloorPlanViewer.tableLabel(guest.table);
           return [
-            `Hi, ${guest.name || 'Guest'} (${guest.attendCount || 1}pax)`,
+            `Hi, ${guest.name || 'Guest'} ${marker}(${guest.attendCount || 1}pax)${marker}`,
             '',
             'Thanks for comming to our wedding🎉',
             '感谢您出席我们的婚礼💞',
-            `Table No. 桌位号码： ${table || '-'}`,
+            `Table No. 桌位号码： ${marker}${table || '-'}${marker}`,
             'Date 日期🗓️： 02/01/2027 （Sat 星期六）',
             'Time 时间🕐： 6:00 pm',
             'Location 地点📍：',
@@ -3790,7 +3800,9 @@
           icon.className = 'fa-solid fa-spinner fa-spin';
           try {
             const table = FloorPlanViewer.normalizeTable(guest.table);
-            const data = { text: this.guestMessage(guest) };
+            // The native share sheet does not reveal which app the user chooses.
+            const imageOnly = document.getElementById('guest-share-image-only').checked;
+            const data = imageOnly ? {} : { text: this.guestMessage(guest, { bold: true }) };
             const file = table === null ? null : await this.floorPlanViewer.createTableFile(table).catch(() => null);
             if (!this.auth.isAuthenticated) return;
 
@@ -3824,9 +3836,15 @@
             `${guest.name} · Table ${FloorPlanViewer.tableLabel(guest.table) || '-'}`;
           download.hidden = !file;
           if (file) {
-            help.textContent = data.files
-              ? 'Tap to share the message and plan. / 点击分享信息和座位图。'
-              : 'Save the plan and attach it to your message. / 请保存座位图并附在信息中发送。';
+            if (!data.text) {
+              help.textContent = data.files
+                ? 'Share the seating plan without a caption. / 仅分享座位图，不附文字。'
+                : 'Save the seating plan and send it as a photo. / 请保存座位图并以图片发送。';
+            } else {
+              help.textContent = data.files
+                ? 'Tap to share the message and plan. / 点击分享信息和座位图。'
+                : 'Save the plan and attach it to your message. / 请保存座位图并附在信息中发送。';
+            }
             download.href = URL.createObjectURL(file);
             download.download = file.name;
             preview.src = download.href;
@@ -3838,8 +3856,8 @@
           }
           copy.textContent = 'Copy text / 复制文字';
           copy.onclick = () => this.copyGuestMessage(guest, copy);
-          send.hidden = !navigator.share;
-          send.textContent = data.files ? 'Share both / 一起分享' : 'Share text / 分享文字';
+          send.hidden = !navigator.share || (!data.files && !data.text);
+          send.textContent = !data.text ? 'Share image / 分享图片' : data.files ? 'Share both / 一起分享' : 'Share text / 分享文字';
           send.onclick = async () => {
             try {
               await navigator.share(data);
@@ -4410,6 +4428,7 @@
           document.getElementById('btn-clear-db').addEventListener('click', () => this.handleClearDbPrompt());
           document.getElementById('btn-print-guest-list').addEventListener('click', () => this.ui.printGuestList());
           document.getElementById('btn-download-guest-list').addEventListener('click', () => this.ui.downloadGuestListExcel());
+          document.getElementById('guest-share-image-only').addEventListener('change', () => this.ui.refreshAdminView());
 
           const handleGuestAction = event => {
             const button = event.target.closest('button[data-guest-action]');
