@@ -2994,11 +2994,14 @@
         }
 
         _setupNavigationHistory() {
-          // Opening or refreshing the portal should start on the wedding home.
+          // Keep Home as the back destination when opening a shared seating link.
+          const url = new URL(location.href);
+          const table = FloorPlanViewer.normalizeTable(url.searchParams.get('seating'));
+          if (url.searchParams.has('seating')) url.searchParams.delete('seating');
           const initialStack = [];
           history.scrollRestoration = 'manual';
           window.scrollTo(0, 0);
-          history.replaceState({ ...history.state, weddingNavigation: initialStack }, '');
+          history.replaceState({ ...history.state, weddingNavigation: initialStack }, '', url);
           window.addEventListener('popstate', (event) => {
             const pendingDepth = this.pendingNavigationDepth;
             this.pendingNavigationDepth = null;
@@ -3008,6 +3011,7 @@
             }
           });
           this._restoreNavigationStack(initialStack);
+          if (table !== null) this.openFloorPlan(table, document.getElementById('btn-open-floor'));
         }
 
         _pushNavigationEntry(id, editGuestId = null) {
@@ -3758,11 +3762,11 @@
         guestMessage(guest) {
           const table = FloorPlanViewer.tableLabel(guest.table);
           return [
-            `Hi, ${guest.name || 'Guest'} *(${guest.attendCount || 1}pax)*`,
+            `Hi, ${guest.name || 'Guest'} (${guest.attendCount || 1}pax)`,
             '',
             'Thanks for comming to our wedding🎉',
             '感谢您出席我们的婚礼💞',
-            `Table No. 桌位号码： *${table || '-'}*`,
+            `Table No. 桌位号码： ${table || '-'}`,
             'Date 日期🗓️： 02/01/2027 （Sat 星期六）',
             'Time 时间🕐： 6:00 pm',
             'Location 地点📍：',
